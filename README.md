@@ -14,215 +14,205 @@
 
 <h1 align="center">dev-needs</h1>
 
-<p align="center">One command to install curated AI skill files across every editor your team uses.</p>
+<p align="center">A Claude Code plugin marketplace: developer, support and database skills, plus MCP servers for Oracle and PostgreSQL.</p>
 
 <p align="center">
-  <a href="https://github.com/Yuga-Assist/dev-needs"><img src="https://img.shields.io/badge/GitHub-raj4learn%2Fdev--needs-blue?logo=github" alt="GitHub"></a>
-  <img src="https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen" alt="Node.js">
+  <a href="https://github.com/Yuga-Assist/dev-needs"><img src="https://img.shields.io/badge/GitHub-Yuga--Assist%2Fdev--needs-blue?logo=github" alt="GitHub"></a>
+  <a href="https://github.com/Yuga-Assist/dev-needs/actions/workflows/ci.yml"><img src="https://github.com/Yuga-Assist/dev-needs/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D22-brightgreen" alt="Node.js">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT">
 </p>
 
 ---
 
-<h2 align="center">What It Does</h2>
+## What it is
 
-Pick a role. Pick your editors. Done — skill files land in your editor configs and every selected AI assistant immediately knows how to help you better.
+`dev-needs` is one catalog of AI tooling. Each project installs only the bundles (plugins) it needs: skills, plus MCP servers for databases.
 
-```bash
-npx github:Yuga-Assist/dev-needs
+- **Claude Code users** install through the built-in `/plugin` system. The repo root is a marketplace named `dev-needs`.
+- **Users of other editors** (Cursor, Windsurf, Aider, OpenAI) use the `npx` installer, which copies the same skills into the editor's skills folder.
+
+Skills are plain markdown (`plugins/*/skills/*/SKILL.md`). That folder is the single source of truth for both paths.
+
+## Plugin catalog
+
+| Plugin | Skills | MCP server |
+|--------|--------|------------|
+| `dev-core` | code-review, git-workflow, unit-testing, security-checklist, bug-triage, karpathy-guidelines | none |
+| `support` | log-analysis, performance-triage, incident-response | none |
+| `productivity` | caveman, grill-me, teaching | none |
+| `platform-dev` | java-debugging, appserver-tuning, cicd-pipeline, schema-migration, security-patching | none |
+| `oracle-db` | oracle-db (index plus 148 guides), oracle-exception | `sqlcl` |
+| `postgres` | postgres (safe querying, explain, migrations) | `postgres` |
+| `api` | api-design | none (see O1) |
+
+## Prerequisites
+
+| Needed for | Requirement |
+|------------|-------------|
+| The `npx` CLI | Node.js 22 or later |
+| Claude Code plugins | Claude Code |
+| `oracle-db` | SQLcl 25.2 or later, and a JRE 17 or 21 |
+| `postgres` | `uv` / `uvx`, and Python 3.12 or later |
+
+## Install with Claude Code
+
+Register the marketplace, then install the plugins a project needs:
+
+```
+/plugin marketplace add Yuga-Assist/dev-needs
 ```
 
-Skills are plain markdown files. No runtime dependency, no agent framework — just context your AI editor loads automatically.
+```bash
+claude plugin install dev-core@dev-needs --scope project
+claude plugin install postgres@dev-needs --scope project
+```
 
----
+`--scope project` writes to `.claude/settings.json`. Commit that file so teammates get the same plugins.
 
-<h2 align="center">Quick Start</h2>
+### Teammate setup
 
-**Prerequisites:** Node.js `>=18.0.0`
+To have Claude Code register the marketplace and enable plugins for everyone who opens the project, commit this in `.claude/settings.json` (the `postgres` entry is an example):
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "dev-needs": {
+      "source": { "source": "github", "repo": "Yuga-Assist/dev-needs" }
+    }
+  },
+  "enabledPlugins": {
+    "postgres@dev-needs": true
+  }
+}
+```
+
+## Install for other editors
 
 ```bash
-# Interactive — prompts for role + editors
-npx github:Yuga-Assist/dev-needs
+# Browse plugins, skills and MCP servers
+npx github:Yuga-Assist/dev-needs list
 
-# Non-interactive
-npx github:Yuga-Assist/dev-needs install --role dev --editors claude-code,cursor
+# Install into the current project
+npx github:Yuga-Assist/dev-needs install dev-core support --editors cursor,windsurf
 
 # Preview without writing anything
-npx github:Yuga-Assist/dev-needs install --role dev --dry-run
+npx github:Yuga-Assist/dev-needs install dev-core --editors cursor --dry-run
+
+# Also merge the plugins' MCP servers into ./.mcp.json (local scope only)
+npx github:Yuga-Assist/dev-needs install postgres --editors claude-code --mcp
 ```
 
-No global install required. Run from anywhere.
+### Commands
 
----
+| Command | Purpose |
+|---------|---------|
+| `list` | List plugins, skills and MCP servers |
+| `install [plugins...]` | Install plugin skills into editors |
+| `remove [plugins...]` | Remove installed plugins (only paths the CLI recorded) |
+| `status` | Show installed plugins |
+| `doctor <plugin>` | Check prerequisites for a plugin |
+| `cleanup-legacy` | Remove the v1 `<!-- ms-skills -->` block from `~/.claude/CLAUDE.md` |
 
-<h2 align="center">Skills Catalog</h2>
+### Options
 
-<h3 align="center">Developer Role</h3>
+| Option | Applies to | Meaning |
+|--------|-----------|---------|
+| `--editors <ids>` | `install` | Comma-separated: `claude-code`, `cursor`, `windsurf`, `aider`, `openai` |
+| `--scope <scope>` | `install`, `remove`, `status` | `local` (default, the current project) or `global` (your home directory) |
+| `--mcp` | `install` | Merge MCP servers into `./.mcp.json` (local scope only) |
+| `--dry-run` | `install` | Show what would happen, write nothing |
+| `--yes` | `remove`, `cleanup-legacy` | Skip the confirmation prompt |
 
-| Skill | What It Does | Triggers |
-|-------|-------------|---------|
-| **Bug Triage & RCA** | Systematic root cause analysis — symptom → evidence → cause → fix | `bug`, `triage`, `root cause`, `defect` |
-| **Code Review Assistant** | Correctness, security, performance, and readability checklist | `code review`, `PR review`, `diff` |
-| **Git Workflow Guide** | Branch naming, conventional commits, PR templates, merge vs rebase | `git`, `branch`, `commit`, `merge` |
-| **Unit Testing Patterns** | AAA pattern, mocking, TDD, coverage goals | `unit test`, `TDD`, `coverage`, `mock` |
-| **Security Checklist** | OWASP Top 10, SQL injection, XSS, auth, secrets management | `security`, `OWASP`, `injection`, `XSS` |
-| **Karpathy Guidelines** | Reduce LLM coding mistakes — simplicity, surgical changes, verifiable goals | `coding guidelines`, `simplicity`, `overcomplication` |
+### Where skills land
 
-<h3 align="center">Support Role</h3>
+| Editor id | Skills folder |
+|-----------|---------------|
+| `claude-code` | `.claude/skills` |
+| `cursor`, `windsurf`, `aider`, `openai` | `.agents/skills` (**unverified**, inherited from v1; see O3) |
 
-| Skill | What It Does | Triggers |
-|-------|-------------|---------|
-| **Log Analysis Guide** | Read stack traces, grep patterns, cross-service correlation | `log`, `error log`, `stack trace`, `exception` |
-| **Performance Triage** | CPU/memory/IO/DB bottleneck identification, N+1 detection, profiling | `performance`, `slow`, `timeout`, `latency`, `N+1` |
-| **Incident Response** | P1–P3 classification, first-15-min checklist, postmortem format | `incident`, `outage`, `P1`, `P2`, `postmortem` |
+Local scope is relative to the project; global scope is relative to your home directory. The CLI records what it installed per scope in `<scope-base>/.dev-needs/state.json`, and `remove` deletes only those paths. The CLI never edits editor settings files and never writes `CLAUDE.md` (except `cleanup-legacy`, which removes the old v1 block).
 
-<h3 align="center">Shared (All Roles)</h3>
+For tests only, the `DEV_NEEDS_HOME` environment variable overrides the home directory.
 
-| Skill | What It Does | Triggers |
-|-------|-------------|---------|
-| **Caveman Mode** | Ultra-compressed AI responses — cuts token usage ~75% while keeping full accuracy | `caveman`, `be brief`, `less tokens` |
-| **Grill Me** | AI interviews you relentlessly about a plan or bug until shared understanding is reached | `grill me`, `challenge my plan`, `devil's advocate` |
-| **Teaching Mode** | Multi-session learning tracker — missions, lessons, records, reference materials | `teach me`, `I want to learn`, `tutorial` |
+## Database setup
 
----
+Each database plugin has its own setup guide:
 
-<h2 align="center">Supported Editors</h2>
+- [`plugins/oracle-db/README.md`](plugins/oracle-db/README.md): SQLcl, saved connections, restrict level.
+- [`plugins/postgres/README.md`](plugins/postgres/README.md): `uvx`, `DATABASE_URI`, read-only role.
 
-<div align="center">
+## Safety model
 
-| Editor | Install Method |
-|--------|---------------|
-| **Claude Code** | Appends skills block to `~/.claude/CLAUDE.md` |
-| **Claude Desktop** | Writes skills directory to JSON config |
-| **Cursor** | Writes one `.mdc` file per skill to `~/.cursor/rules/` |
-| **Windsurf** | Writes skills directory to `~/.windsurf/settings.json` |
-| **GitHub Copilot** | Writes skills directory path to Copilot JSON config |
-| **Cody** | Writes `~/.cody/context.yaml` with context file entries |
-| **Aider** | Appends skills block to `~/.aider.system.prompt.md` |
-| **Continue** | Patches `systemMessage` in `~/.continue/config.json` |
-| **OpenAI / ChatGPT** | Copies skill files — paste into custom instructions manually |
+- **No credentials in the repo.** MCP configs reference `${VAR}` only. Use a read-only database user.
+- **Postgres:** the server runs in `restricted` mode by default (read-only plus a time limit). Unrestricted mode must be chosen explicitly through the `POSTGRES_MCP_ACCESS_MODE` environment variable. The server is pinned to `postgres-mcp==0.3.0`.
+- **Oracle:** SQLcl restrict level 4 (override with `SQLCL_RESTRICT`) blocks host, file and script commands. It does **not** block DML or DDL through `run-sql`, so a read-only database user is mandatory. SQLcl logs to `DBTOOLS$MCP_LOG` and tags `V$SESSION`.
+- **Optional deny rule.** To block the write-capable Oracle tool, add a `permissions.deny` entry to `.claude/settings.json`, for example:
 
-</div>
+```json
+{
+  "permissions": {
+    "deny": ["mcp__plugin_oracle-db_sqlcl__run-sqlcl"]
+  }
+}
+```
 
-Editors already installed on your machine are **auto-detected** and pre-selected in the interactive prompt.
+## Doctor
 
----
-
-<h2 align="center">All Commands</h2>
+`doctor` reports missing commands (`sql`, `uvx`) and unset required variables, so you find out before Claude starts the server:
 
 ```bash
-# Interactive install (default — prompts for role + editors)
-npx github:Yuga-Assist/dev-needs
-
-# Install with flags
-npx github:Yuga-Assist/dev-needs install --role dev
-npx github:Yuga-Assist/dev-needs install --role support
-npx github:Yuga-Assist/dev-needs install --role all
-npx github:Yuga-Assist/dev-needs install --role dev --editors claude-code,cursor,copilot
-npx github:Yuga-Assist/dev-needs install --role dev --dry-run
-
-# Update skills to latest (re-installs without re-prompting)
-npx github:Yuga-Assist/dev-needs update
-
-# Re-run editor picker only (no skill reinstall)
-npx github:Yuga-Assist/dev-needs editors
-
-# Add a single skill by ID
-npx github:Yuga-Assist/dev-needs add bug-triage
-
-# List skills by role
-npx github:Yuga-Assist/dev-needs list --role dev
-npx github:Yuga-Assist/dev-needs list --role support
-npx github:Yuga-Assist/dev-needs list --role all
-
-# Show installed role, editors, timestamps
-npx github:Yuga-Assist/dev-needs status
-
-# Show all resolved editor config paths
-npx github:Yuga-Assist/dev-needs which
-
-# Remove all skills and editor patches
-npx github:Yuga-Assist/dev-needs remove
+npx github:Yuga-Assist/dev-needs doctor postgres
+npx github:Yuga-Assist/dev-needs doctor oracle-db
 ```
 
-**Valid roles:** `dev` · `support` · `all`
+## Migrating from v1
 
-**Valid editor IDs:** `claude-code` · `claude-desktop` · `cursor` · `windsurf` · `copilot` · `cody` · `aider` · `continue` · `openai`
-
----
-
-<h2 align="center">Where Skills Land</h2>
-
-After install, skills live at:
-
-```
-~/.dev/
-├── skills/
-│   ├── dev/          ← developer + shared skills
-│   └── support/      ← support + shared skills
-└── .skills-meta.json ← installed role, editors, timestamps
-```
-
-Each skill is a single markdown file. Your AI editor reads it automatically — no further configuration needed.
-
----
-
-<h2 align="center">How Skills Work</h2>
-
-Skills are context-injection files — plain markdown that tells your AI editor how to behave for a specific task type.
-
-When you say **"review this PR"** in your editor, the Code Review skill fires. When you say **"help me triage this bug"**, the Bug Triage skill fires. The trigger keywords are embedded in the skill files so your editor activates them automatically.
-
-Each skill follows a consistent format:
-- **When to activate** — trigger list
-- **What to do** — step-by-step guidance
-- **Output template** — structured output to produce
-
----
-
-<h2 align="center">Adding a New Skill</h2>
-
-1. Create `dev-skills-cli/skills/<role>/<skill-id>/SKILL.md`
-2. Add an entry to `dev-skills-cli/lib/registry.js`
-3. Test with `node dev-skills-cli/bin/cli.js list --role <role>`
-4. Submit a PR — describe what the skill does and what triggers it
-
-Skill file format:
-
-```markdown
----
-name: Skill Name
-description: One-line description of when to invoke this skill.
-license: MIT
----
-
-# Skill Title
-
-**Tradeoff:** [optional caveat]
-
-## 1. First Section
-
-**Bold tagline.**
-
-- Concrete bullet
-- Concrete bullet
-
-The test: [one-line verifier]
-```
-
----
-
-<h2 align="center">Clone and Run Locally</h2>
+v1 wrote a "Dev Skills" block into `~/.claude/CLAUDE.md` with broken skill paths. Remove it:
 
 ```bash
-git clone https://github.com/Yuga-Assist/dev-needs.git
-cd dev-needs
-npm install
-node dev-skills-cli/bin/cli.js
+npx github:Yuga-Assist/dev-needs cleanup-legacy
 ```
 
----
+v1 skill folders in `~/.claude/skills` (`bug-triage`, `code-review`, and so on) can be deleted by hand or kept. Roles are gone; pick plugins instead, and the old `~/.dev-needs` meta file is no longer used.
 
-<h2 align="center">License</h2>
+## Roadmap / open items
 
-<p align="center">MIT</p>
+- **O1:** What "API logic" means. It could be design guidance (done), calling your own APIs through an OpenAPI-to-MCP server, or something else. The `api` plugin ships `api-design` only until this is settled.
+- **O2:** Check on a real database whether SQLcl's `DBTOOLS$MCP_LOG` creation fails for a read-only user. If it does, document a separate logging grant.
+- **O3:** Check each non-Claude editor's real skills folder. The `.agents/skills` mapping is inherited and unverified.
+- **O4:** Do the Claude Desktop `skillsDirectories` and Windsurf `cascade.skillsDirectories` keys exist? The CLI no longer writes them either way.
+
+## Contributing a skill or plugin
+
+Layout:
+
+```
+.claude-plugin/marketplace.json     marketplace catalog (every source starts with ./)
+plugins/<plugin>/
+├── .claude-plugin/plugin.json      plugin manifest
+├── .mcp.json                       optional MCP servers (${VAR} only)
+├── README.md                       optional setup guide
+└── skills/<skill>/SKILL.md         frontmatter: name (= folder name), description
+cli/                                the npx installer
+tests/                              node --test suites
+```
+
+A SKILL.md `description` must say what the skill does and when to use it, in at most 1024 characters. Add new plugins to `.claude-plugin/marketplace.json`. Then run:
+
+```bash
+npm ci
+npm test
+claude plugin validate . --strict
+```
+
+CI runs `npm ci` and `npm test` on Node 22.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
+
+Third-party notices:
+
+- The Oracle guides in `plugins/oracle-db` are (c) Kris Rice, MIT, from krisrice/oracle-db-skills. See `plugins/oracle-db/LICENSE-oracle-db-skills`.
+- [postgres-mcp](https://github.com/crystaldba/postgres-mcp) (crystaldba, MIT) is run through `uvx`; it is not bundled.
