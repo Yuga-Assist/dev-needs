@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- SQL guard: the `oracle-db` and `postgres` plugins (now 1.1.0) ship a `PreToolUse` hook that lets read-only SQL through and asks before SQL that may change the database. `DEV_NEEDS_SQL_GUARD=deny` blocks writes instead; `off` disables it. The database plugins now need Node.js on `PATH`.
+
 ## 2.0.0
 
 ### Added

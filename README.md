@@ -89,8 +89,8 @@ Skills are plain markdown (`plugins/*/skills/*/SKILL.md`). That folder is the si
 |------------|-------------|
 | The `npx` CLI | Node.js 22 or later |
 | Claude Code plugins | Claude Code |
-| `oracle-db` | SQLcl 25.2 or later, and a JRE 17 or 21 |
-| `postgres` | `uv` / `uvx`, and Python 3.12 or later |
+| `oracle-db` | SQLcl 25.2 or later, a JRE 17 or 21, and Node.js (SQL guard) |
+| `postgres` | `uv` / `uvx`, Python 3.12 or later, and Node.js (SQL guard) |
 
 Install only what your plugins need. Windows (PowerShell) first, then macOS / Linux:
 
@@ -238,6 +238,7 @@ Each database plugin has its own setup guide:
 
 - **No credentials in the repo.** MCP configs reference `${VAR}` only. Use a read-only database user.
 - **Postgres:** the server runs in `restricted` mode by default (read-only plus a time limit). Unrestricted mode must be chosen explicitly through the `POSTGRES_MCP_ACCESS_MODE` environment variable. The server is pinned to `postgres-mcp==0.3.0`.
+- **SQL guard:** both database plugins ship a `PreToolUse` hook that lets read-only SQL through and asks you before anything that may change the database (DML, DDL, grants, PL/SQL blocks, procedure calls, unrecognised statements). Set `DEV_NEEDS_SQL_GUARD=deny` to block writes instead, or `off` to disable it. It catches accidents, not a determined or prompt-injected model: the read-only database user (and Postgres restricted mode) remain the real controls. See the plugin READMEs for what it checks.
 - **Oracle:** SQLcl restrict level 4 (override with `SQLCL_RESTRICT`) blocks host, file and script commands. It does **not** block DML or DDL through `run-sql`, so a read-only database user is mandatory. SQLcl logs to `DBTOOLS$MCP_LOG` and tags `V$SESSION`.
 - **Optional deny rule.** `run-sql` is the tool that sends SQL (including DML and DDL) and `run-sqlcl` runs SQLcl commands. To block both, add a `permissions.deny` entry. Denying `run-sql` leaves the server metadata-only (`list-connections`, `connect`, `disconnect`). Even so, the read-only database user is the real protection, not the deny rule.
 
@@ -291,6 +292,8 @@ v1 skill folders in `~/.claude/skills` (`bug-triage`, `code-review`, and so on) 
 | Postgres server fails to start | Run `doctor postgres`: usually `uvx` missing or `DATABASE_URI` not set |
 | `INSERT` / `UPDATE` refused on Postgres | Expected: restricted mode. Use a development database and `POSTGRES_MCP_ACCESS_MODE=unrestricted` in your shell or `settings.local.json` only |
 | Oracle server fails to start | Run `doctor oracle-db`: `sql` not on PATH (set `SQLCL_PATH`), or SQLcl older than 25.2 |
+| Every SQL call is blocked with a hook error | The SQL guard runs with `node`: install Node.js and make sure it is on your `PATH` |
+| Claude asks before a query you expected to be read-only | The SQL guard flagged it; the prompt says why. Approve it, or set `DEV_NEEDS_SQL_GUARD=off` in `.claude/settings.local.json` `env` if you don't want the guard |
 | Oracle `list-connections` is empty | Save a connection first: `sql /nolog`, then `conn -save <name> -savepwd <user>@//<host>:1521/<service>` |
 | `install` reports a skill as skipped | A folder with that name exists and wasn't installed by dev-needs. Rename yours or pass `--force` to replace it |
 | `npx` asks questions in CI and fails | Pass plugin names, `--editors`, and `--yes`; the CLI never prompts without a terminal |

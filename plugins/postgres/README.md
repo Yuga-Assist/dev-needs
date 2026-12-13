@@ -15,6 +15,7 @@ Commit `.claude/settings.json` so teammates get the plugin too.
 
 - `uv` / `uvx`: <https://docs.astral.sh/uv/getting-started/installation/>
 - Python 3.12 or later
+- Node.js on your `PATH` (runs the SQL guard)
 
 ## DATABASE_URI
 
@@ -71,6 +72,28 @@ Set `POSTGRES_MCP_ACCESS_MODE` only in your shell or in `.claude/settings.local.
 - `analyze_db_health`
 
 In Claude Code they appear as `mcp__plugin_postgres_postgres__<tool>`.
+
+## SQL guard
+
+The plugin ships a `PreToolUse` hook that checks every `execute_sql` and `explain_query` call before it runs:
+
+- **Read-only SQL** (`SELECT`, `WITH`, `EXPLAIN`, `SHOW`, `DESCRIBE`, `VALUES`) runs as usual.
+- **Anything that may change the database** makes Claude Code ask you first, with the reason: `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `SELECT ... INTO`, DDL (`CREATE`, `ALTER`, `DROP`, `TRUNCATE`), `GRANT`/`REVOKE`, PL/SQL or `DO` blocks, `CALL`/`EXEC`/`EXECUTE`, `COPY`, `SET`, `LOCK`, `SELECT ... FOR UPDATE`, known side-effect functions (`setval`, `nextval`, `dblink`, large-object and admin `pg_` functions), and any statement it cannot classify.
+- `explain_query` is checked too, because `analyze` runs the query.
+
+Keywords inside string literals and comments are ignored, so `SELECT 'DROP' FROM dual` is not flagged.
+
+Modes, set with `DEV_NEEDS_SQL_GUARD` in your shell or in the `env` block of `.claude/settings.local.json`:
+
+| Value | Effect |
+|-------|--------|
+| unset or `ask` | Ask before writes (default) |
+| `deny` | Block writes outright; Claude sees the reason |
+| `off` | Disable the guard |
+
+The guard runs with `node`, so Node.js must be on your `PATH`. If the guard cannot run, the call is blocked rather than let through (needs Claude Code 2.1.295 or later; older versions let the call continue).
+
+It catches accidents; it is **not a security boundary**. A user-defined function called from a `SELECT` can still write, a determined or prompt-injected model may find SQL the guard misreads, and a prompt you approve runs as typed. The real controls are the read-only role and restricted access mode; the guard matters most when you switch to unrestricted mode.
 
 ## Optional: deny free-form SQL
 

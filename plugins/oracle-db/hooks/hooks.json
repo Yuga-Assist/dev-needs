@@ -1,0 +1,18 @@
+{
+  "description": "SQL guard: asks before any SQL that may change the database",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^mcp__plugin_oracle-db_sqlcl__(run-sql|run-sqlcl)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/sql-guard.mjs\"",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}

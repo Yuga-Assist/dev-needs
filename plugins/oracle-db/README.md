@@ -17,6 +17,7 @@ Commit `.claude/settings.json` so teammates get the plugin too.
 
 - SQLcl 25.2 or later
 - JRE 17 or 21
+- Node.js on your `PATH` (runs the SQL guard)
 
 Check the version:
 
@@ -64,6 +65,28 @@ Restrict level 4 does NOT block DML or DDL sent through `run-sql`. The restrict 
 ## Audit
 
 SQLcl logs MCP activity to the `DBTOOLS$MCP_LOG` table in the connected schema. It also sets `V$SESSION.MODULE` (the client) and `V$SESSION.ACTION` (the model), so sessions started through MCP can be identified.
+
+## SQL guard
+
+The plugin ships a `PreToolUse` hook that checks every `run-sql` and `run-sqlcl` call before it runs:
+
+- **Read-only SQL** (`SELECT`, `WITH`, `EXPLAIN`, `SHOW`, `DESCRIBE`, `VALUES`) runs as usual.
+- **Anything that may change the database** makes Claude Code ask you first, with the reason: `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `SELECT ... INTO`, DDL (`CREATE`, `ALTER`, `DROP`, `TRUNCATE`), `GRANT`/`REVOKE`, PL/SQL or `DO` blocks, `CALL`/`EXEC`/`EXECUTE`, `COPY`, `SET`, `LOCK`, `SELECT ... FOR UPDATE`, known side-effect functions (`setval`, `nextval`, `dblink`, large-object and admin `pg_` functions), and any statement it cannot classify.
+- `run-sqlcl` passes only `desc`, `describe`, `info`, `info+`, `show`, `help`, `version` and `ddl`; every other SQLcl command (for example `load` or `liquibase`) asks.
+
+Keywords inside string literals and comments are ignored, so `SELECT 'DROP' FROM dual` is not flagged.
+
+Modes, set with `DEV_NEEDS_SQL_GUARD` in your shell or in the `env` block of `.claude/settings.local.json`:
+
+| Value | Effect |
+|-------|--------|
+| unset or `ask` | Ask before writes (default) |
+| `deny` | Block writes outright; Claude sees the reason |
+| `off` | Disable the guard |
+
+The guard runs with `node`, so Node.js must be on your `PATH`. If the guard cannot run, the call is blocked rather than let through (needs Claude Code 2.1.295 or later; older versions let the call continue).
+
+It catches accidents; it is **not a security boundary**. A user-defined function called from a `SELECT` can still write, a determined or prompt-injected model may find SQL the guard misreads, and a prompt you approve runs as typed. The read-only database user is the real control and stays mandatory.
 
 ## Optional: deny the SQL tools
 
