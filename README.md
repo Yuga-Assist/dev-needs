@@ -324,7 +324,7 @@ claude plugin validate . --strict
 
 CI runs `npm ci` and `npm test` on Node 22.
 
-Branches: open pull requests into `dev`; changes are promoted `dev` → `uat` → `main`. Claude Code and `npx github:` install from the default branch (`main`), so a change reaches users once it is on `main`.
+Branches: open pull requests into `dev`; changes are promoted from `dev` to `main` by pull request. Claude Code and `npx github:` install from the default branch (`main`), so a change reaches users once it is on `main`.
 
 ## License
 
