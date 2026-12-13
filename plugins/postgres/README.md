@@ -2,6 +2,15 @@
 
 PostgreSQL skill plus the [postgres-mcp](https://github.com/crystaldba/postgres-mcp) server (MIT), read-only by default. Supports PostgreSQL 15+ (12 best-effort).
 
+## Install
+
+```
+/plugin marketplace add Yuga-Assist/dev-needs
+claude plugin install postgres@dev-needs --scope project
+```
+
+Commit `.claude/settings.json` so teammates get the plugin too.
+
 ## Prerequisites
 
 - `uv` / `uvx`: <https://docs.astral.sh/uv/getting-started/installation/>

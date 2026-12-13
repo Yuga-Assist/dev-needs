@@ -4,6 +4,15 @@ Oracle Database skills (148 guides plus `oracle-exception`) and Oracle's SQLcl M
 
 Guides are derived from [krisrice/oracle-db-skills](https://github.com/krisrice/oracle-db-skills), MIT licensed. The upstream licence is kept in `LICENSE-oracle-db-skills`.
 
+## Install
+
+```
+/plugin marketplace add Yuga-Assist/dev-needs
+claude plugin install oracle-db@dev-needs --scope project
+```
+
+Commit `.claude/settings.json` so teammates get the plugin too.
+
 ## Prerequisites
 
 - SQLcl 25.2 or later
@@ -68,6 +77,10 @@ The `run-sqlcl` tool executes arbitrary SQLcl commands. To block it, add to `.cl
 }
 ```
 
+## Tip: SQLcl on Windows
+
+If `sql` is not on `PATH`, set `SQLCL_PATH` to the full path of `sql.exe` / `sql.cmd`.
+
 ## Open item O2
 
-Whether the `${SQLCL_PATH:-sql}` default resolves correctly on every platform (notably Windows, where `sql` may be `sql.exe` or a `.bat` wrapper) is not yet verified. If the server fails to start, set `SQLCL_PATH` to the full path of the SQLcl executable.
+Verify on a real database whether SQLcl's `DBTOOLS$MCP_LOG` table creation fails for a read-only user. If it does, document the extra grant needed.
