@@ -5,3 +5,4 @@ packages/*/node_modules/
 *.tar.gz
 .claude/
 .serena/
+.superpowers/
