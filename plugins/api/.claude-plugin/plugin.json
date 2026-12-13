@@ -1,0 +1,6 @@
+{
+  "name": "api",
+  "version": "1.0.0",
+  "description": "API design skill for REST and GraphQL APIs and OpenAPI specs",
+  "author": { "name": "Yuga-Assist" }
+}
