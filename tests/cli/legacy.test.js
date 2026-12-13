@@ -22,3 +22,12 @@ test('multiple blocks', () => {
   const r = removeLegacyBlock(`a\n${B}\nb\n${B}\nc`);
   assert.deepEqual(r, { text: 'a\nb\nc', removed: true });
 });
+
+test('orphan opening marker: only innermost pair removed', () => {
+  const t = `keep1\n<!-- ms-skills -->\nUSER NOTES\n${B}\nkeep2\n`;
+  assert.deepEqual(removeLegacyBlock(t), { text: 'keep1\n<!-- ms-skills -->\nUSER NOTES\nkeep2\n', removed: true });
+});
+test('orphan closing marker unchanged', () => {
+  const t = 'a\n<!-- /ms-skills -->\nb\n';
+  assert.deepEqual(removeLegacyBlock(t), { text: t, removed: false });
+});

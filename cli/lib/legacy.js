@@ -6,10 +6,13 @@ function findBlocks(text) {
   const ranges = [];
   let from = 0;
   for (;;) {
-    const s = text.indexOf(START, from);
-    if (s === -1) break;
-    const e = text.indexOf(END, s + START.length);
+    const e = text.indexOf(END, from);
     if (e === -1) break;
+    const s = text.lastIndexOf(START, e);
+    if (s === -1 || s < from) {
+      from = e + END.length; // orphan closing marker: leave alone
+      continue;
+    }
     let start = s;
     let end = e + END.length;
     if (text.startsWith('\r\n', start - 2) && start >= 2) start -= 2;
