@@ -9,7 +9,7 @@
   "scripts": {
     "build": "echo \"no build step\"",
     "test": "node --test \"tests/**/*.test.js\"",
-    "start": "node dev-skills-cli/bin/cli.js"
+    "start": "node cli/bin/cli.js"
   },
   "dependencies": {
     "chalk": "^5.3.0",
