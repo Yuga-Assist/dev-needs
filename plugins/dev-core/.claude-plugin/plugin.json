@@ -1,0 +1,6 @@
+{
+  "name": "dev-core",
+  "version": "1.0.0",
+  "description": "Core developer skills: code review, git workflow, unit testing, security checklist, bug triage and Karpathy coding guidelines",
+  "author": { "name": "Yuga-Assist" }
+}

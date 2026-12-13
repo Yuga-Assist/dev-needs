@@ -1,0 +1,6 @@
+{
+  "name": "platform-dev",
+  "version": "1.0.0",
+  "description": "Platform developer skills: Java debugging, app server tuning, CI/CD pipelines, schema migration and security patching",
+  "author": { "name": "Yuga-Assist" }
+}
