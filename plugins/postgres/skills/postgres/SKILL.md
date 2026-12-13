@@ -1,6 +1,6 @@
 ---
 name: postgres
-description: PostgreSQL querying, EXPLAIN analysis, indexing and safe migrations; use with the postgres MCP server
+description: PostgreSQL querying, EXPLAIN analysis, indexing and safe migrations with the postgres MCP server. Use when querying or changing a PostgreSQL database, reading a query plan, choosing an index, or planning a migration.
 ---
 
 # PostgreSQL with the postgres MCP server
