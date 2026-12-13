@@ -81,13 +81,33 @@ test('remove handles recorded paths in alternate separator forms', () => {
   const ctx = mk();
   installPlugins([get('dev-core')], { editors: ['claude-code'], scope: 'local', ctx });
   const st = readState(ctx);
-  // rewrite recorded paths with backslashes (win32 style) and redundant segments
-  st.plugins['dev-core'].paths = st.plugins['dev-core'].paths.map((p) =>
-    process.platform === 'win32' ? p.split(path.sep).join('\\') : p.split(path.sep).join('/./'));
+  st.plugins['dev-core'].paths = st.plugins['dev-core'].paths.map((p) => {
+    if (process.platform !== 'win32') return p.split(path.sep).join('/./');
+    // forward slashes, upper-cased drive letter and an upper-cased folder segment
+    const parts = p.split('\\');
+    parts[0] = parts[0].toUpperCase();
+    const i = parts.indexOf('.claude');
+    parts[i] = parts[i].toUpperCase();
+    return parts.join('/');
+  });
   fs.writeFileSync(statePath('local', ctx), JSON.stringify(st));
   const removed = removePlugins(['dev-core'], { scope: 'local', ctx });
   assert.equal(removed.length, get('dev-core').skills.length);
   assert.equal(fs.existsSync(path.join(ctx.cwd, '.claude', 'skills', 'code-review')), false);
+});
+
+test('install refuses a skill whose name escapes the skills dir', () => {
+  const ctx = mk();
+  const marker = path.join(ctx.cwd, '.claude', 'keep.txt');
+  fs.mkdirSync(path.dirname(marker), { recursive: true });
+  fs.writeFileSync(marker, 'x');
+  const src = path.join(ctx.home, 'src');
+  fs.mkdirSync(src);
+  for (const name of ['../../evil', '.']) {
+    const bad = { name: 'bad', version: '1', description: '', dir: src, mcpServers: null, skills: [{ name, description: '', dir: src }] };
+    assert.throws(() => installPlugins([bad], { editors: ['claude-code'], scope: 'local', ctx }), /outside/);
+  }
+  assert.ok(fs.existsSync(marker));
 });
 
 test('remove never touches paths outside the scope base', () => {

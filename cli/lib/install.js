@@ -1,4 +1,5 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { readJsonFile } from './json.js';
 import { dirname, join, relative, isAbsolute, resolve } from 'node:path';
 import { scopeBase, skillsDirFor, statePath } from './targets.js';
 
@@ -7,7 +8,7 @@ const norm = (p) => (process.platform === 'win32' ? resolve(p).toLowerCase() : r
 function readState(scope, ctx) {
   const p = statePath(scope, ctx);
   if (!existsSync(p)) return { version: 1, plugins: {} };
-  const s = JSON.parse(readFileSync(p, 'utf8'));
+  const s = readJsonFile(p);
   return { version: 1, plugins: s.plugins ?? {} };
 }
 
@@ -38,6 +39,7 @@ export function installPlugins(plugins, { editors, scope, ctx, dryRun = false })
       const dir = skillsDirFor(editor, scope, ctx);
       for (const skill of plugin.skills) {
         const dest = resolve(join(dir, skill.name));
+        if (!isInside(dir, dest)) throw new Error(`${dest}: outside ${dir}; refusing to install`);
         const key = plugin.name + '\0' + norm(dest);
         if (seen.has(key)) continue;
         seen.add(key);

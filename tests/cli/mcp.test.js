@@ -55,3 +55,19 @@ test('dryRun does not write', () => {
   assert.deepEqual(r.added, ['postgres']);
   assert.equal(fs.existsSync(path.join(cwd, '.mcp.json')), false);
 });
+
+test('non-object mcpServers throws and file is unchanged', () => {
+  for (const raw of ['{"mcpServers":"x"}', '{"mcpServers":[]}', '{"mcpServers":3}']) {
+    const cwd = mkcwd();
+    const p = path.join(cwd, '.mcp.json');
+    fs.writeFileSync(p, raw);
+    assert.throws(() => mergeProjectMcp([pg], { cwd }), /mcpServers is not an object; not modified/);
+    assert.equal(fs.readFileSync(p, 'utf8'), raw);
+  }
+});
+
+test('BOM-prefixed .mcp.json parses', () => {
+  const cwd = mkcwd();
+  fs.writeFileSync(path.join(cwd, '.mcp.json'), '\uFEFF{"mcpServers":{}}');
+  assert.deepEqual(mergeProjectMcp([pg], { cwd }).added, ['postgres']);
+});

@@ -6,7 +6,7 @@ export function mergeProjectMcp(plugins, { cwd, dryRun = false }) {
   let doc = {};
   if (existsSync(path)) {
     try {
-      doc = JSON.parse(readFileSync(path, 'utf8'));
+      doc = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
     } catch {
       throw new Error(`${path} is not valid JSON; not modified`);
     }
@@ -14,7 +14,13 @@ export function mergeProjectMcp(plugins, { cwd, dryRun = false }) {
       throw new Error(`${path} is not valid JSON; not modified`);
     }
   }
-  const servers = doc.mcpServers && typeof doc.mcpServers === 'object' ? doc.mcpServers : {};
+  if ('mcpServers' in doc) {
+    const m = doc.mcpServers;
+    if (m === null || typeof m !== 'object' || Array.isArray(m)) {
+      throw new Error(`${path}: mcpServers is not an object; not modified`);
+    }
+  }
+  const servers = doc.mcpServers ?? {};
   const added = [];
   const skipped = [];
   for (const plugin of plugins) {
