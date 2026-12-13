@@ -18,7 +18,7 @@ Commit `.claude/settings.json` so teammates get the plugin too.
 
 ## DATABASE_URI
 
-The server reads the connection string from the `DATABASE_URI` environment variable. Set it in your shell, or in `.claude/settings.local.json` under `env` (this file is gitignored). Never put it in `.claude/settings.json`, `.mcp.json` or any other committed file.
+The server reads the connection string from the `DATABASE_URI` environment variable. Set it in your shell, or in `.claude/settings.local.json` under `env` (this file is meant to stay local; before adding a password, confirm `git check-ignore .claude/settings.local.json` reports it as ignored). Never put it in `.claude/settings.json`, `.mcp.json` or any other committed file.
 
 ```json
 {
