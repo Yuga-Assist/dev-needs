@@ -19,7 +19,9 @@ export function parseFrontmatter(text) {
       while (parts.length && parts[parts.length - 1] === '') parts.pop();
       data[key] = block[1] === '>' ? parts.join(' ').replace(/ {2,}/g, ' ').trim() : parts.join('\n');
     } else {
-      data[key] = unquote(raw.trim());
+      const parts = [raw.trim()];
+      while (i + 1 < lines.length && /^[ \t]+\S/.test(lines[i + 1])) parts.push(lines[++i].trim());
+      data[key] = unquote(parts.join(' '));
     }
   }
   return { data, body };

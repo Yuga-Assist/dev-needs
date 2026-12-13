@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { PLUGINS_DIR, pluginDirs } from './helpers/repo.js';
-import { parseFrontmatter } from './helpers/frontmatter.js';
+import { parseFrontmatter } from '../cli/lib/frontmatter.js';
 
 function skillFiles(plugin) {
   const dir = join(PLUGINS_DIR, plugin, 'skills');

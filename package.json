@@ -4,7 +4,7 @@
   "description": "Dev AI Skills installer for Claude, Windsurf, Cursor, Copilot and more",
   "type": "module",
   "bin": {
-    "dev-needs": "dev-skills-cli/bin/cli.js"
+    "dev-needs": "cli/bin/cli.js"
   },
   "scripts": {
     "build": "echo \"no build step\"",
