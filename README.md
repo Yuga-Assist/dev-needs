@@ -19,11 +19,48 @@
 <p align="center">
   <a href="https://github.com/Yuga-Assist/dev-needs"><img src="https://img.shields.io/badge/GitHub-Yuga--Assist%2Fdev--needs-blue?logo=github" alt="GitHub"></a>
   <a href="https://github.com/Yuga-Assist/dev-needs/actions/workflows/ci.yml"><img src="https://github.com/Yuga-Assist/dev-needs/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.0.0-blue.svg" alt="Version 2.0.0"></a>
+  <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-plugin%20marketplace-8A2BE2.svg" alt="Claude Code plugin marketplace"></a>
+  <img src="https://img.shields.io/badge/plugins-7-orange.svg" alt="7 plugins">
   <img src="https://img.shields.io/badge/node-%3E%3D22-brightgreen" alt="Node.js">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT">
 </p>
 
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#plugin-catalog">Plugins</a> ·
+  <a href="#prerequisites">Prerequisites</a> ·
+  <a href="#install-with-claude-code">Claude Code</a> ·
+  <a href="#install-for-other-editors">Other editors</a> ·
+  <a href="#safety-model">Safety</a> ·
+  <a href="#troubleshooting">Troubleshooting</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
 ---
+
+## Quick start
+
+In Claude Code, from your project:
+
+```
+/plugin marketplace add Yuga-Assist/dev-needs
+```
+
+```bash
+claude plugin install dev-core@dev-needs --scope project
+```
+
+Add `postgres@dev-needs` or `oracle-db@dev-needs` when the project talks to a database (see [Database setup](#database-setup)). Using Cursor, Windsurf or another editor? See [Install for other editors](#install-for-other-editors).
+
+## What's new in 2.0.0
+
+- **Plugins replace roles.** Pick bundles per project instead of a `dev` / `support` role.
+- **Database MCP servers.** `oracle-db` ships Oracle's SQLcl MCP server; `postgres` ships postgres-mcp, read-only by default.
+- **Rebuilt `npx` installer** with `doctor` and `cleanup-legacy`. It no longer edits editor settings files or `CLAUDE.md`.
+- **Renamed or changed:** the `/teach` skill is now `/teaching`; `code-review` is the checklist version (the older gh-based PR-posting variant was not carried over).
+
+Full list in [CHANGELOG.md](CHANGELOG.md). Upgrading from v1? See [Migrating from v1](#migrating-from-v1).
 
 ## What it is
 
@@ -54,6 +91,54 @@ Skills are plain markdown (`plugins/*/skills/*/SKILL.md`). That folder is the si
 | Claude Code plugins | Claude Code |
 | `oracle-db` | SQLcl 25.2 or later, and a JRE 17 or 21 |
 | `postgres` | `uv` / `uvx`, and Python 3.12 or later |
+
+Install only what your plugins need. Windows (PowerShell) first, then macOS / Linux:
+
+**Node.js 22+** (the `npx` CLI)
+
+```powershell
+winget install --id OpenJS.NodeJS.LTS -e
+```
+
+```bash
+brew install node            # macOS; Linux: nvm install 22  (https://github.com/nvm-sh/nvm)
+```
+
+**Claude Code**
+
+```powershell
+irm https://claude.ai/install.ps1 | iex
+```
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+**SQLcl 25.2+ and a JRE 17 or 21** (`oracle-db`)
+
+Download SQLcl from [oracle.com](https://www.oracle.com/database/sqldeveloper/technologies/sqlcl/download/) and put its `bin` folder on your PATH (or set `SQLCL_PATH`). On macOS, `brew install sqlcl` also works.
+
+```powershell
+winget install --id Microsoft.OpenJDK.21 -e
+```
+
+```bash
+brew install openjdk@21      # macOS; Linux: your distribution's openjdk-21-jre package
+```
+
+Check with `sql -V`.
+
+**uv / uvx** (`postgres`; uv fetches Python 3.12 itself if needed)
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+Then run `doctor` for each database plugin you use (see [Doctor](#doctor)).
 
 ## Install with Claude Code
 
@@ -178,6 +263,8 @@ npx github:Yuga-Assist/dev-needs doctor postgres
 npx github:Yuga-Assist/dev-needs doctor oracle-db
 ```
 
+Run it from the project folder. Doctor checks variables the way Claude Code sees them: your shell environment, then the `env` block of `.claude/settings.json`, then `.claude/settings.local.json` (later wins). An empty value counts as unset for required variables (those without a `:-default`). It exits 1 if any check fails.
+
 ## Migrating from v1
 
 v1 wrote a "Dev Skills" block into `~/.claude/CLAUDE.md` with broken skill paths. Remove it:
@@ -194,6 +281,20 @@ v1 skill folders in `~/.claude/skills` (`bug-triage`, `code-review`, and so on) 
 - **O2:** Check on a real database whether SQLcl's `DBTOOLS$MCP_LOG` creation fails for a read-only user. If it does, document a separate logging grant.
 - **O3:** Check each non-Claude editor's real skills folder. The `.agents/skills` mapping is inherited and unverified.
 - **O4:** Do the Claude Desktop `skillsDirectories` and Windsurf `cascade.skillsDirectories` keys exist? The CLI no longer writes them either way.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---------|-----|
+| Plugin installed but its skills or MCP server don't show up | Fully restart Claude Code, then check `/plugin` (Errors tab) and `/mcp` |
+| `isn't installed here` in `/plugin` | The plugin is enabled in `.claude/settings.json` but not installed on this machine: run `claude plugin install <plugin>@dev-needs --scope project` |
+| Postgres server fails to start | Run `doctor postgres`: usually `uvx` missing or `DATABASE_URI` not set |
+| `INSERT` / `UPDATE` refused on Postgres | Expected: restricted mode. Use a development database and `POSTGRES_MCP_ACCESS_MODE=unrestricted` in your shell or `settings.local.json` only |
+| Oracle server fails to start | Run `doctor oracle-db`: `sql` not on PATH (set `SQLCL_PATH`), or SQLcl older than 25.2 |
+| Oracle `list-connections` is empty | Save a connection first: `sql /nolog`, then `conn -save <name> -savepwd <user>@//<host>:1521/<service>` |
+| `install` reports a skill as skipped | A folder with that name exists and wasn't installed by dev-needs. Rename yours or pass `--force` to replace it |
+| `npx` asks questions in CI and fails | Pass plugin names, `--editors`, and `--yes`; the CLI never prompts without a terminal |
+| Old "Dev Skills" block still in `~/.claude/CLAUDE.md` | `npx github:Yuga-Assist/dev-needs cleanup-legacy` |
 
 ## Contributing a skill or plugin
 
@@ -219,6 +320,8 @@ claude plugin validate . --strict
 ```
 
 CI runs `npm ci` and `npm test` on Node 22.
+
+Branches: open pull requests into `dev`; changes are promoted `dev` → `uat` → `main`. Claude Code and `npx github:` install from the default branch (`main`), so a change reaches users once it is on `main`.
 
 ## License
 
