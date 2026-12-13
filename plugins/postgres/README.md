@@ -1,0 +1,72 @@
+# postgres
+
+PostgreSQL skill plus the [postgres-mcp](https://github.com/crystaldba/postgres-mcp) server (MIT), read-only by default. Supports PostgreSQL 15+ (12 best-effort).
+
+## Prerequisites
+
+- `uv` / `uvx`: <https://docs.astral.sh/uv/getting-started/installation/>
+- Python 3.12 or later
+
+## DATABASE_URI
+
+The server reads the connection string from the `DATABASE_URI` environment variable. Set it in your shell, or in `.claude/settings.local.json` under `env` (this file is gitignored). Never put it in `.claude/settings.json`, `.mcp.json` or any other committed file.
+
+```json
+{
+  "env": {
+    "DATABASE_URI": "postgresql://<user>:<password>@<host>:5432/<database>"
+  }
+}
+```
+
+Replace the placeholders with your own values.
+
+## Use a read-only role
+
+Connect with a role that can only read:
+
+```sql
+CREATE ROLE ai_ro LOGIN;
+GRANT pg_read_all_data TO ai_ro;
+```
+
+Set a password for the role separately (for example with `\password ai_ro` in psql).
+
+## Access modes
+
+Set with `POSTGRES_MCP_ACCESS_MODE` (default `restricted`).
+
+| Mode | Behaviour |
+|---|---|
+| `restricted` | Read-only transactions plus an execution-time limit |
+| `unrestricted` | Full read/write. Use for development databases only |
+
+```
+POSTGRES_MCP_ACCESS_MODE=unrestricted
+```
+
+## Tools
+
+- `list_schemas`
+- `list_objects`
+- `get_object_details`
+- `execute_sql`
+- `explain_query`
+- `get_top_queries`
+- `analyze_workload_indexes`
+- `analyze_query_indexes`
+- `analyze_db_health`
+
+In Claude Code they appear as `mcp__plugin_postgres_postgres__<tool>`.
+
+## Optional: deny free-form SQL
+
+To block `execute_sql` entirely, add to `.claude/settings.local.json`:
+
+```json
+{
+  "permissions": {
+    "deny": ["mcp__plugin_postgres_postgres__execute_sql"]
+  }
+}
+```

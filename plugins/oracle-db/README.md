@@ -1,0 +1,73 @@
+# oracle-db
+
+Oracle Database skills (148 guides plus `oracle-exception`) and Oracle's SQLcl MCP server (`sqlcl`).
+
+Guides are derived from [krisrice/oracle-db-skills](https://github.com/krisrice/oracle-db-skills), MIT licensed. The upstream licence is kept in `LICENSE-oracle-db-skills`.
+
+## Prerequisites
+
+- SQLcl 25.2 or later
+- JRE 17 or 21
+
+Check the version:
+
+```
+sql -V
+```
+
+If `sql` is not on your `PATH`, set `SQLCL_PATH` (see Variables).
+
+## Save a connection
+
+The MCP server uses connections saved by SQLcl (stored in `~/.dbtools`). Do not put a password on the command line; SQLcl prompts for it.
+
+```
+sql /nolog
+conn -save <name> -savepwd <user>@//<host>:1521/<service>
+```
+
+Then ask Claude to list connections and connect with `<name>`.
+
+## Use a read-only database user (mandatory)
+
+Restrict level 4 does NOT block DML or DDL sent through `run-sql`. The restrict level only limits SQLcl commands (host, file, script commands), not the SQL statements the connected user is allowed to run. Always save the connection with a database user that has only the privileges you want the model to have (for example `SELECT` on the needed schemas).
+
+## Restrict levels
+
+`-R <level>` is set from `SQLCL_RESTRICT`. SQLcl defaults to 4 under `-mcp`.
+
+| Level | Effect |
+|---|---|
+| 0 | No restrictions |
+| 1 | Blocks host / OS commands |
+| 2 | Level 1 plus file-saving commands (`save`, `spool`, `store`) |
+| 3 | Level 2 plus script execution (`@`, `@@`, `get`, `start`) |
+| 4 | Level 3 plus 100+ more commands (default under `-mcp`) |
+
+## Variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SQLCL_PATH` | `sql` | Path to the SQLcl executable |
+| `SQLCL_RESTRICT` | `4` | Restrict level passed as `-R` |
+| `TNS_ADMIN` | unset | Directory containing `tnsnames.ora` / wallet, if you connect by TNS alias |
+
+## Audit
+
+SQLcl logs MCP activity to the `DBTOOLS$MCP_LOG` table in the connected schema. It also sets `V$SESSION.MODULE` (the client) and `V$SESSION.ACTION` (the model), so sessions started through MCP can be identified.
+
+## Optional: deny the free-form SQLcl tool
+
+The `run-sqlcl` tool executes arbitrary SQLcl commands. To block it, add to `.claude/settings.local.json`:
+
+```json
+{
+  "permissions": {
+    "deny": ["mcp__plugin_oracle-db_sqlcl__run-sqlcl"]
+  }
+}
+```
+
+## Open item O2
+
+Whether the `${SQLCL_PATH:-sql}` default resolves correctly on every platform (notably Windows, where `sql` may be `sql.exe` or a `.bat` wrapper) is not yet verified. If the server fails to start, set `SQLCL_PATH` to the full path of the SQLcl executable.

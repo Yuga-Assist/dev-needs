@@ -1,0 +1,6 @@
+{
+  "name": "oracle-db",
+  "version": "1.0.0",
+  "description": "Oracle Database skills (148 guides, PL/SQL, tuning, ORDS, SQLcl) plus Oracle's SQLcl MCP server",
+  "author": { "name": "Yuga-Assist" }
+}
