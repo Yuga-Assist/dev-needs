@@ -1,0 +1,6 @@
+{
+  "name": "postgres",
+  "version": "1.0.0",
+  "description": "PostgreSQL skill plus the postgres-mcp server, read-only by default",
+  "author": { "name": "Yuga-Assist" }
+}

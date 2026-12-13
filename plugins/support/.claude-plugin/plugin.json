@@ -1,0 +1,6 @@
+{
+  "name": "support",
+  "version": "1.0.0",
+  "description": "Support skills: log analysis, performance triage and incident response",
+  "author": { "name": "Yuga-Assist" }
+}
