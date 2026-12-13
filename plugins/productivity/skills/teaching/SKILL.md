@@ -1,6 +1,8 @@
 ---
 name: teaching
 description: "Teach the user a new skill or concept over multiple sessions, tracking mission, lessons, learning records and reference materials in the workspace. Use when the user says \"teach me\", \"I want to learn\" or asks for a lesson or tutorial."
+disable-model-invocation: true
+argument-hint: "What would you like to learn about?"
 ---
 
 The user has asked you to teach them something. This is a stateful request - they intend to learn the topic over multiple sessions.
