@@ -71,8 +71,11 @@ Claude Code users install through `/plugin`; users of other editors use the
   does **not** block DML or DDL through `run-sql`, so a read-only database user
   is mandatory and documented. SQLcl logs to `DBTOOLS$MCP_LOG` and tags
   `V$SESSION`.
-- The README gives an optional `permissions.deny` snippet for write-capable
-  tools, for example `mcp__plugin_oracle-db_sqlcl__run-sqlcl`.
+- The README gives an optional `permissions.deny` snippet for the SQL tools:
+  `run-sql` sends DML/DDL and `run-sqlcl` runs SQLcl commands, so both
+  (`mcp__plugin_oracle-db_sqlcl__run-sql`, `...__run-sqlcl`) are listed.
+  Denying `run-sql` leaves the server metadata-only; the read-only database
+  user stays the real protection.
 - `dev-needs doctor <plugin>` reports missing commands (`sql`, `uvx`) and unset
   required variables before Claude starts the server.
 

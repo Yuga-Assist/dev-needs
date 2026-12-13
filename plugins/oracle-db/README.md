@@ -65,17 +65,22 @@ Restrict level 4 does NOT block DML or DDL sent through `run-sql`. The restrict 
 
 SQLcl logs MCP activity to the `DBTOOLS$MCP_LOG` table in the connected schema. It also sets `V$SESSION.MODULE` (the client) and `V$SESSION.ACTION` (the model), so sessions started through MCP can be identified.
 
-## Optional: deny the free-form SQLcl tool
+## Optional: deny the SQL tools
 
-The `run-sqlcl` tool executes arbitrary SQLcl commands. To block it, add to `.claude/settings.local.json`:
+`run-sql` sends SQL to the database (including DML and DDL) and `run-sqlcl` runs SQLcl commands. To block both, add this to `.claude/settings.local.json` (personal, git-ignored) or to `.claude/settings.json` (committed, applies to the whole team):
 
 ```json
 {
   "permissions": {
-    "deny": ["mcp__plugin_oracle-db_sqlcl__run-sqlcl"]
+    "deny": [
+      "mcp__plugin_oracle-db_sqlcl__run-sql",
+      "mcp__plugin_oracle-db_sqlcl__run-sqlcl"
+    ]
   }
 }
 ```
+
+Denying `run-sql` leaves the server metadata-only (`list-connections`, `connect`, `disconnect`). The read-only database user remains the real protection.
 
 ## Tip: SQLcl on Windows
 

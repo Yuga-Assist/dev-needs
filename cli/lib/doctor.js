@@ -4,7 +4,7 @@ export function expandVars(str, env) {
   const missing = [];
   const value = String(str).replace(VAR_RE, (_, name, def) => {
     const v = env[name];
-    if (v !== undefined) return v;
+    if (v !== undefined && (v !== '' || def !== undefined)) return v;
     if (def !== undefined) return def;
     if (!missing.includes(name)) missing.push(name);
     return '';
@@ -19,6 +19,16 @@ function commandFix(original, cmd) {
     return 'install Oracle SQLcl 25.2+ (and JRE 17/21) or set SQLCL_PATH to the sql executable';
   }
   return `install ${cmd} or add it to PATH`;
+}
+
+export function mergeSettingsEnv(base, ...settings) {
+  const out = { ...base };
+  for (const s of settings) {
+    const env = s && typeof s === 'object' ? s.env : null;
+    if (!env || typeof env !== 'object' || Array.isArray(env)) continue;
+    for (const [k, v] of Object.entries(env)) out[k] = String(v);
+  }
+  return out;
 }
 
 export function checkPlugin(plugin, { env, which }) {

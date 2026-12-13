@@ -1,7 +1,7 @@
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { readJsonFile } from './json.js';
 import { dirname, join, relative, isAbsolute, resolve } from 'node:path';
-import { scopeBase, skillsDirFor, statePath } from './targets.js';
+import { EDITORS, skillsDirFor, statePath } from './targets.js';
 
 const norm = (p) => (process.platform === 'win32' ? resolve(p).toLowerCase() : resolve(p));
 
@@ -27,7 +27,7 @@ function isInside(baseDir, target) {
   return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel);
 }
 
-export function installPlugins(plugins, { editors, scope, ctx, dryRun = false }) {
+export function installPlugins(plugins, { editors, scope, ctx, dryRun = false, force = false }) {
   const rows = [];
   const state = readState(scope, ctx);
   const seen = new Set();
@@ -44,6 +44,11 @@ export function installPlugins(plugins, { editors, scope, ctx, dryRun = false })
         if (seen.has(key)) continue;
         seen.add(key);
         const exists = existsSync(dest);
+        const recorded = entry.paths.some((p) => norm(p) === norm(dest));
+        if (exists && !recorded && !force) {
+          rows.push({ plugin: plugin.name, editor, dest, status: 'skipped', reason: 'exists, not installed by dev-needs (use --force to replace)' });
+          continue;
+        }
         if (dryRun) {
           rows.push({ plugin: plugin.name, editor, dest, status: 'planned' });
           continue;
@@ -51,7 +56,7 @@ export function installPlugins(plugins, { editors, scope, ctx, dryRun = false })
         mkdirSync(dir, { recursive: true });
         rmSync(dest, { recursive: true, force: true });
         cpSync(skill.dir, dest, { recursive: true });
-        if (!entry.paths.some((p) => norm(p) === norm(dest))) entry.paths.push(dest);
+        if (!recorded) entry.paths.push(dest);
         rows.push({ plugin: plugin.name, editor, dest, status: exists ? 'updated' : 'installed' });
       }
     }
@@ -64,14 +69,14 @@ export function installPlugins(plugins, { editors, scope, ctx, dryRun = false })
 export function removePlugins(names, { scope, ctx }) {
   const state = readState(scope, ctx);
   const targets = names === 'all' ? Object.keys(state.plugins) : names;
-  const baseDir = scopeBase(scope, ctx);
+  const skillDirs = EDITORS.map((e) => norm(skillsDirFor(e, scope, ctx)));
   const removed = [];
   for (const name of targets) {
     const entry = state.plugins[name];
     if (!entry) continue;
     for (const p of entry.paths) {
-      if (!isInside(baseDir, p)) {
-        console.warn(`skipped (outside ${baseDir}): ${p}`);
+      if (!skillDirs.includes(norm(dirname(resolve(p))))) {
+        console.warn(`skipped (not a skill folder under a dev-needs skills dir): ${p}`);
         continue;
       }
       if (existsSync(p)) {

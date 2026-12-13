@@ -15,12 +15,15 @@
 
 - CLI rewritten under `cli/`; it reads skills from `plugins/*/skills/*/SKILL.md` at run time.
 - Node.js `>=22` required.
+- The `teach` skill was renamed `teaching`.
+- The older `gh`-based PR-posting `code-review` variant was not carried over; the checklist `code-review` skill was kept.
+- `install` skips existing skill folders it did not install (use `--force`); `remove` only deletes skill folders directly under a skills directory; `doctor` also reads `env` from `.claude/settings.json` and `.claude/settings.local.json`; prompts fail with a clear message when there is no terminal.
 - Seven skills gained a `description`, so Claude can load them on its own.
 
 ### Removed (breaking)
 
 - Roles (`--role dev|support|all`); pick plugins instead.
-- The `~/.dev-needs` meta file and the `update`, `add`, `editors` and `which` commands.
+- v1's meta files (`~/.claude/.skills-meta.json`, `~/.dev-needs/.skills-meta.json`) and the `update`, `add`, `editors` and `which` commands.
 - Editor settings patching and `CLAUDE.md` writing; the CLI only copies skills (and optionally writes `.mcp.json`).
 - Legacy code: `dev-skills-cli/`, `packages/`, root `cli.js`, `editors.js`, `patcher.js`, `.npmrc.example`, and the 2026-06-03 monorepo spec and plan.
 

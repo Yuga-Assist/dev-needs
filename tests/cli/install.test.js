@@ -120,3 +120,35 @@ test('remove never touches paths outside the scope base', () => {
   assert.deepEqual(removed, []);
   assert.ok(fs.existsSync(path.join(outside, 'keep.txt')));
 });
+
+test('install does not clobber a user-owned skill folder; force replaces and records it', () => {
+  const ctx = mk();
+  const mine = path.join(ctx.cwd, '.claude', 'skills', 'code-review');
+  fs.mkdirSync(mine, { recursive: true });
+  fs.writeFileSync(path.join(mine, 'SKILL.md'), 'MY OWN SKILL');
+  const opts = { editors: ['claude-code'], scope: 'local', ctx };
+  const rows = installPlugins([get('dev-core')], opts);
+  const row = rows.find((r) => r.dest === mine);
+  assert.equal(row.status, 'skipped');
+  assert.match(row.reason, /not installed by dev-needs/);
+  assert.equal(fs.readFileSync(path.join(mine, 'SKILL.md'), 'utf8'), 'MY OWN SKILL');
+  assert.ok(!readState(ctx).plugins['dev-core'].paths.includes(mine));
+  removePlugins(['dev-core'], { scope: 'local', ctx });
+  assert.equal(fs.readFileSync(path.join(mine, 'SKILL.md'), 'utf8'), 'MY OWN SKILL');
+  const forced = installPlugins([get('dev-core')], { ...opts, force: true });
+  assert.equal(forced.find((r) => r.dest === mine).status, 'updated');
+  assert.notEqual(fs.readFileSync(path.join(mine, 'SKILL.md'), 'utf8'), 'MY OWN SKILL');
+  assert.ok(readState(ctx).plugins['dev-core'].paths.includes(mine));
+});
+
+test('remove ignores recorded paths that are not skill folders', () => {
+  const ctx = mk();
+  const src = path.join(ctx.cwd, 'src');
+  fs.mkdirSync(src);
+  fs.writeFileSync(path.join(src, 'a.js'), 'x');
+  fs.mkdirSync(path.dirname(statePath('local', ctx)), { recursive: true });
+  fs.writeFileSync(statePath('local', ctx), JSON.stringify({ version: 1, plugins: { evil: { version: '1', editors: [], paths: [src] } } }));
+  const removed = removePlugins(['evil'], { scope: 'local', ctx });
+  assert.deepEqual(removed, []);
+  assert.ok(fs.existsSync(path.join(src, 'a.js')));
+});

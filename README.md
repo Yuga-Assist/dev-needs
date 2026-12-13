@@ -103,6 +103,12 @@ npx github:Yuga-Assist/dev-needs install dev-core --editors cursor --dry-run
 npx github:Yuga-Assist/dev-needs install postgres --editors claude-code --mcp
 ```
 
+`--mcp` writes Claude Code's `.mcp.json` format (including `${VAR:-default}`, which Claude Code expands). Other editors read their own MCP config files; that is unverified (see O3/O4).
+
+For local installs, add `.dev-needs/` to your `.gitignore`: the state file records absolute paths and is not portable between machines.
+
+Without a terminal (CI, pipes) the CLI never prompts: pass plugin names, `--editors`, and `--yes` for `remove` and `cleanup-legacy`.
+
 ### Commands
 
 | Command | Purpose |
@@ -121,6 +127,7 @@ npx github:Yuga-Assist/dev-needs install postgres --editors claude-code --mcp
 | `--editors <ids>` | `install` | Comma-separated: `claude-code`, `cursor`, `windsurf`, `aider`, `openai` |
 | `--scope <scope>` | `install`, `remove`, `status` | `local` (default, the current project) or `global` (your home directory) |
 | `--mcp` | `install` | Merge MCP servers into `./.mcp.json` (local scope only) |
+| `--force` | `install` | Replace existing skill folders that dev-needs did not install (default: skip them) |
 | `--dry-run` | `install` | Show what would happen, write nothing |
 | `--yes` | `remove`, `cleanup-legacy` | Skip the confirmation prompt |
 
@@ -147,15 +154,20 @@ Each database plugin has its own setup guide:
 - **No credentials in the repo.** MCP configs reference `${VAR}` only. Use a read-only database user.
 - **Postgres:** the server runs in `restricted` mode by default (read-only plus a time limit). Unrestricted mode must be chosen explicitly through the `POSTGRES_MCP_ACCESS_MODE` environment variable. The server is pinned to `postgres-mcp==0.3.0`.
 - **Oracle:** SQLcl restrict level 4 (override with `SQLCL_RESTRICT`) blocks host, file and script commands. It does **not** block DML or DDL through `run-sql`, so a read-only database user is mandatory. SQLcl logs to `DBTOOLS$MCP_LOG` and tags `V$SESSION`.
-- **Optional deny rule.** To block the write-capable Oracle tool, add a `permissions.deny` entry to `.claude/settings.json`, for example:
+- **Optional deny rule.** `run-sql` is the tool that sends SQL (including DML and DDL) and `run-sqlcl` runs SQLcl commands. To block both, add a `permissions.deny` entry. Denying `run-sql` leaves the server metadata-only (`list-connections`, `connect`, `disconnect`). Even so, the read-only database user is the real protection, not the deny rule.
 
 ```json
 {
   "permissions": {
-    "deny": ["mcp__plugin_oracle-db_sqlcl__run-sqlcl"]
+    "deny": [
+      "mcp__plugin_oracle-db_sqlcl__run-sql",
+      "mcp__plugin_oracle-db_sqlcl__run-sqlcl"
+    ]
   }
 }
 ```
+
+Put it in `.claude/settings.json` (committed) to apply to the whole team, or in `.claude/settings.local.json` (git-ignored) for yourself only.
 
 ## Doctor
 
@@ -174,7 +186,7 @@ v1 wrote a "Dev Skills" block into `~/.claude/CLAUDE.md` with broken skill paths
 npx github:Yuga-Assist/dev-needs cleanup-legacy
 ```
 
-v1 skill folders in `~/.claude/skills` (`bug-triage`, `code-review`, and so on) can be deleted by hand or kept. Roles are gone; pick plugins instead, and the old `~/.dev-needs` meta file is no longer used.
+v1 skill folders in `~/.claude/skills` (`bug-triage`, `code-review`, and so on) can be deleted by hand or kept. Roles are gone; pick plugins instead, and v1's meta file (`~/.claude/.skills-meta.json`, or `~/.dev-needs/.skills-meta.json` in one variant) can be deleted. Do not delete `.dev-needs/state.json`: that is v2's live install state.
 
 ## Roadmap / open items
 

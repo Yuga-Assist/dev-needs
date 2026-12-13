@@ -11,7 +11,7 @@ import { EDITORS, statePath } from '../lib/targets.js';
 import { installPlugins, removePlugins } from '../lib/install.js';
 import { mergeProjectMcp } from '../lib/mcp.js';
 import { readJsonFile } from '../lib/json.js';
-import { checkPlugin } from '../lib/doctor.js';
+import { checkPlugin, mergeSettingsEnv } from '../lib/doctor.js';
 import { findLegacyBlocks, removeLegacyBlock } from '../lib/legacy.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -46,7 +46,31 @@ function fail(msg) {
   process.exit(1);
 }
 
-async function pick(message, choices) {
+function needTty(hint) {
+  if (!process.stdin.isTTY) fail(`No interactive terminal: ${hint}`);
+}
+
+async function confirm(message, hint) {
+  needTty(hint);
+  return new enquirer.Confirm({ name: 'c', message }).run();
+}
+
+function settingsEnv(cwd) {
+  const docs = [];
+  for (const f of ['settings.json', 'settings.local.json']) {
+    const p = join(cwd, '.claude', f);
+    if (!existsSync(p)) continue;
+    try {
+      docs.push(readJsonFile(p));
+    } catch (e) {
+      console.warn(chalk.yellow(`warning: ignoring ${p}: ${e.message}`));
+    }
+  }
+  return docs;
+}
+
+async function pick(message, choices, hint) {
+  needTty(hint);
   const { MultiSelect } = enquirer;
   const picked = await new MultiSelect({ name: 'v', message: `${message} (space to select, enter to confirm)`, choices }).run();
   return picked;
@@ -69,24 +93,27 @@ program
   .option('--editors <ids>', `comma-separated: ${EDITORS.join(',')}`)
   .option('--scope <scope>', 'local or global', 'local')
   .option('--mcp', 'merge MCP servers into ./.mcp.json (local scope only)')
+  .option('--force', 'replace existing skill folders not installed by dev-needs')
   .option('--dry-run', 'show what would happen, write nothing')
   .action(async (names, opts) => {
     try {
       const scope = parseScope(opts);
       if (opts.mcp && scope !== 'local') fail('--mcp works only with --scope local');
       const catalog = loadCatalog(ROOT);
-      if (names.length === 0) names = await pick('Select plugins', catalog.map((p) => p.name));
+      if (names.length === 0) names = await pick('Select plugins', catalog.map((p) => p.name), 'pass plugin names, e.g. "dev-needs install dev-core --editors claude-code"');
       const unknown = names.filter((n) => !catalog.some((p) => p.name === n));
       if (unknown.length) fail(`Unknown plugin(s): ${unknown.join(', ')}. Run "dev-needs list".`);
       let editors = opts.editors ? opts.editors.split(',').map((s) => s.trim()).filter(Boolean) : [];
-      if (editors.length === 0) editors = await pick('Select editors', EDITORS);
+      if (editors.length === 0) editors = await pick('Select editors', EDITORS, 'pass --editors <ids>');
       const badEd = editors.filter((e) => !EDITORS.includes(e));
       if (badEd.length) fail(`Unknown editor(s): ${badEd.join(', ')}. Valid: ${EDITORS.join(', ')}`);
       if (names.length === 0 || editors.length === 0) fail('Nothing selected.');
       const chosen = catalog.filter((p) => names.includes(p.name));
       const ctx = makeCtx();
-      const rows = installPlugins(chosen, { editors, scope, ctx, dryRun: !!opts.dryRun });
-      for (const r of rows) console.log(`${r.status.padEnd(9)} ${r.plugin}  ${r.editor}  ${r.dest}`);
+      // validate .mcp.json before touching any skills (throws if invalid)
+      if (opts.mcp) mergeProjectMcp(chosen, { cwd: ctx.cwd, dryRun: true });
+      const rows = installPlugins(chosen, { editors, scope, ctx, dryRun: !!opts.dryRun, force: !!opts.force });
+      for (const r of rows) console.log(`${r.status.padEnd(9)} ${r.plugin}  ${r.editor}  ${r.dest}${r.reason ? `  (${r.reason})` : ''}`);
       if (opts.mcp) {
         const m = mergeProjectMcp(chosen, { cwd: ctx.cwd, dryRun: !!opts.dryRun });
         console.log(`mcp: ${m.path}  added: ${m.added.join(', ') || '-'}  skipped: ${m.skipped.join(', ') || '-'}`);
@@ -110,11 +137,11 @@ program
       if (names.length === 0) {
         const sp = statePath(scope, ctx);
         if (!existsSync(sp)) return console.log(`Nothing installed (${scope})`);
-        target = await pick('Select plugins to remove', Object.keys(readJsonFile(sp).plugins ?? {}));
+        target = await pick('Select plugins to remove', Object.keys(readJsonFile(sp).plugins ?? {}), 'pass plugin names');
         if (target.length === 0) return console.log('Nothing selected.');
       }
       if (!opts.yes) {
-        const ok = await new enquirer.Confirm({ name: 'c', message: `Remove ${target.join(', ')} (${scope})?` }).run();
+        const ok = await confirm(`Remove ${target.join(', ')} (${scope})?`, 'pass --yes');
         if (!ok) return console.log('Cancelled.');
       }
       const removed = removePlugins(target, { scope, ctx });
@@ -152,7 +179,8 @@ program
     try {
       const plugin = loadCatalog(ROOT).find((p) => p.name === name);
       if (!plugin) fail(`Unknown plugin: ${name}. Run "dev-needs list".`);
-      const results = checkPlugin(plugin, { env: process.env, which });
+      const env = mergeSettingsEnv(process.env, ...settingsEnv(process.cwd()));
+      const results = checkPlugin(plugin, { env, which });
       for (const r of results) {
         console.log(r.ok ? chalk.green(`ok    ${r.check}`) : chalk.red(`FAIL  ${r.check}`));
         if (!r.ok && r.fix) console.log(`      fix: ${r.fix}`);
@@ -176,7 +204,7 @@ program
       if (!removed) return console.log('No legacy block found.');
       for (const b of findLegacyBlocks(text)) console.log(chalk.red(b.replace(/\r/g, '').replace(/^/gm, '- ')));
       if (!opts.yes) {
-        const ok = await new enquirer.Confirm({ name: 'c', message: `Remove the block(s) above from ${file}?` }).run();
+        const ok = await confirm(`Remove the block(s) above from ${file}?`, 'pass --yes');
         if (!ok) return console.log('Cancelled.');
       }
       writeFileSync(file, next);

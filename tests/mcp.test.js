@@ -12,10 +12,10 @@ function mcpFiles() {
     .filter((f) => existsSync(f.path));
 }
 
-function* strings(v) {
-  if (typeof v === 'string') yield v;
-  else if (Array.isArray(v)) for (const x of v) yield* strings(x);
-  else if (v && typeof v === 'object') for (const x of Object.values(v)) yield* strings(x);
+function* strings(v, key = '$') {
+  if (typeof v === 'string') yield [key, v];
+  else if (Array.isArray(v)) for (const [i, x] of v.entries()) yield* strings(x, `${key}[${i}]`);
+  else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) yield* strings(x, `${key}.${k}`);
 }
 
 test('each .mcp.json parses and has an mcpServers object', () => {
@@ -28,8 +28,8 @@ test('each .mcp.json parses and has an mcpServers object', () => {
 
 test('no .mcp.json contains a URI with user and password', () => {
   for (const { plugin, path } of mcpFiles()) {
-    for (const s of strings(readJson(path, `${plugin}/.mcp.json`))) {
-      assert.ok(!CRED_URI.test(s), `${plugin}: string embeds credentials in a URI: ${s}`);
+    for (const [key, s] of strings(readJson(path, `${plugin}/.mcp.json`))) {
+      assert.ok(!CRED_URI.test(s), `${plugin}: string embeds credentials in a URI (at ${key})`);
     }
   }
 });
