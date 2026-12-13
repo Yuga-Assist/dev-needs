@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "sqlcl": {
+      "command": "${SQLCL_PATH:-sql}",
+      "args": ["-R", "${SQLCL_RESTRICT:-4}", "-mcp"]
+    }
+  }
+}
