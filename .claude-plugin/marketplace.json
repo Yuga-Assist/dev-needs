@@ -8,6 +8,7 @@
     { "name": "productivity", "source": "./plugins/productivity", "version": "1.0.0", "description": "Productivity skills: caveman terse mode, grill-me plan interviews and multi-session teaching" },
     { "name": "platform-dev", "source": "./plugins/platform-dev", "version": "1.0.0", "description": "Platform developer skills: Java debugging, app server tuning, CI/CD pipelines, schema migration and security patching" },
     { "name": "web-qa", "source": "./plugins/web-qa", "version": "1.0.0", "description": "Browser QA for web apps: the Chrome DevTools MCP server, a read-only qa-verifier agent and a browser-verification skill" },
+    { "name": "mattpocock-skills", "source": { "source": "url", "url": "https://github.com/mattpocock/skills.git", "sha": "49dd158d1076134a641b33efb035946536778336" }, "version": "1.3.1", "description": "Matt Pocock's engineering skills (third-party, MIT): grilling, spec and ticket flows, TDD, code review, domain modelling and more" },
     { "name": "api", "source": "./plugins/api", "version": "1.0.0", "description": "API design skill for REST and GraphQL APIs and OpenAPI specs" },
     { "name": "oracle-db", "source": "./plugins/oracle-db", "version": "1.1.0", "description": "Oracle Database skills (148 guides, PL/SQL, tuning, ORDS, SQLcl) plus Oracle's SQLcl MCP server" },
     { "name": "postgres", "source": "./plugins/postgres", "version": "1.1.1", "description": "PostgreSQL skill plus the postgres-mcp server, read-only by default" }

@@ -99,6 +99,21 @@ export function buildCatalog(root) {
     '',
   ];
   for (const p of plugins) {
+    if (p.external) {
+      const repo = p.external.url.replace(/\.git$/, '');
+      const at = `${repo}/tree/${p.external.sha}${p.external.path ? `/${p.external.path}` : ''}`;
+      lines.push(
+        `### \`${p.name}\` ${p.version} (external)`,
+        '',
+        cell(p.description),
+        '',
+        `Source: [${repo.replace('https://github.com/', '')}](${at}) pinned at \`${p.external.sha.slice(0, 7)}\`. Its skills, agents and hooks are defined there; Claude Code namespaces them as \`/${p.name}:<skill>\`.`,
+        '',
+        `Install: \`claude plugin install ${p.name}@dev-needs --scope project\``,
+        '',
+      );
+      continue;
+    }
     lines.push(
       `### \`${p.name}\` ${p.version}`,
       '',

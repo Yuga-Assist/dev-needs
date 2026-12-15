@@ -9,6 +9,7 @@ export const MARKETPLACE_PATH = join(ROOT, '.claude-plugin', 'marketplace.json')
 
 export const EXPECTED_PLUGINS = [
   'dev-core', 'support', 'productivity', 'platform-dev', 'oracle-db', 'postgres', 'api', 'web-qa',
+  'mattpocock-skills',
 ];
 
 export function readJson(path, label = path) {
