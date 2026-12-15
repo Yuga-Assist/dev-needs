@@ -51,7 +51,7 @@ test('installGaps: --mcp only helps Claude Code', () => {
 
 test('installGaps: Claude Code users are pointed at the plugin route', () => {
   const w = installGaps([byName('dev-core')], { editors: ['claude-code'], mcp: false });
-  assert.ok(w.some((x) => /use the plugin instead: claude plugin install dev-core@dev-needs/.test(x)));
+  assert.ok(w.some((x) => /use the plugins instead.*: dev-core;/.test(x)));
 });
 
 test('installGaps: plain skills-only plugin for another editor → no warnings', () => {
