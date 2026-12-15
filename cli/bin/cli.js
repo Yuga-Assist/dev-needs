@@ -3,10 +3,11 @@ import { Command } from 'commander';
 import chalk from 'chalk';
 import enquirer from 'enquirer';
 import os from 'node:os';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, isAbsolute, join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCatalog } from '../lib/catalog.js';
+import { fetchExternal, loadPluginDir } from '../lib/external.js';
 import { EDITORS, statePath } from '../lib/targets.js';
 import { installPlugins, removePlugins } from '../lib/install.js';
 import { mergeProjectMcp } from '../lib/mcp.js';
@@ -82,6 +83,10 @@ program.name('dev-needs').description('Install dev-needs plugins and skills').ve
 program.command('list').description('List plugins, skills and MCP servers').action(() => {
   for (const p of loadCatalog(ROOT)) {
     console.log(`${chalk.bold(p.name)}@${p.version}  ${p.description}`);
+    if (p.external) {
+      console.log(`  external: ${p.external.url.replace(/\.git$/, '')}${p.external.path ? `/${p.external.path}` : ''} @ ${p.external.sha.slice(0, 7)} (skills fetched on install)`);
+      continue;
+    }
     for (const s of p.skills) console.log(`  skill: ${s.name}`);
     for (const m of Object.keys(p.mcpServers ?? {})) console.log(`  mcp:   ${m}`);
   }
@@ -108,17 +113,27 @@ program
       const badEd = editors.filter((e) => !EDITORS.includes(e));
       if (badEd.length) fail(`Unknown editor(s): ${badEd.join(', ')}. Valid: ${EDITORS.join(', ')}`);
       if (names.length === 0 || editors.length === 0) fail('Nothing selected.');
-      const chosen = catalog.filter((p) => names.includes(p.name));
       const ctx = makeCtx();
-      // validate .mcp.json before touching any skills (throws if invalid)
-      if (opts.mcp) mergeProjectMcp(chosen, { cwd: ctx.cwd, dryRun: true });
-      const rows = installPlugins(chosen, { editors, scope, ctx, dryRun: !!opts.dryRun, force: !!opts.force });
-      for (const r of rows) console.log(`${r.status.padEnd(9)} ${r.plugin}  ${r.editor}  ${r.dest}${r.reason ? `  (${r.reason})` : ''}`);
-      if (opts.mcp) {
-        const m = mergeProjectMcp(chosen, { cwd: ctx.cwd, dryRun: !!opts.dryRun });
-        console.log(`mcp: ${m.path}  added: ${m.added.join(', ') || '-'}  skipped: ${m.skipped.join(', ') || '-'}`);
+      // External plugins live in other repos: fetch the pinned commit into a temp folder first.
+      const work = catalog.some((p) => p.external && names.includes(p.name)) ? mkdtempSync(join(os.tmpdir(), 'dev-needs-')) : null;
+      try {
+        const chosen = catalog.filter((p) => names.includes(p.name)).map((p) => {
+          if (!p.external) return p;
+          console.log(`fetching ${p.name} from ${p.external.url} @ ${p.external.sha.slice(0, 7)}`);
+          return loadPluginDir(fetchExternal(p, { workDir: work }), p.name);
+        });
+        // validate .mcp.json before touching any skills (throws if invalid)
+        if (opts.mcp) mergeProjectMcp(chosen, { cwd: ctx.cwd, dryRun: true });
+        const rows = installPlugins(chosen, { editors, scope, ctx, dryRun: !!opts.dryRun, force: !!opts.force });
+        for (const r of rows) console.log(`${r.status.padEnd(9)} ${r.plugin}  ${r.editor}  ${r.dest}${r.reason ? `  (${r.reason})` : ''}`);
+        if (opts.mcp) {
+          const m = mergeProjectMcp(chosen, { cwd: ctx.cwd, dryRun: !!opts.dryRun });
+          console.log(`mcp: ${m.path}  added: ${m.added.join(', ') || '-'}  skipped: ${m.skipped.join(', ') || '-'}`);
+        }
+        if (opts.dryRun) console.log(chalk.yellow('dry run: nothing written'));
+      } finally {
+        if (work) rmSync(work, { recursive: true, force: true });
       }
-      if (opts.dryRun) console.log(chalk.yellow('dry run: nothing written'));
     } catch (e) {
       fail(e.message);
     }

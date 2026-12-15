@@ -86,6 +86,7 @@ Install per project with `claude plugin install <plugin>@dev-needs --scope proje
 | Uses a PostgreSQL database | `postgres` | Postgres skill, the postgres-mcp server (read-only by default) and the SQL guard hook |
 | Has a web UI | `web-qa` | The Chrome DevTools MCP server, the `qa-verifier` agent and browser verification guidance |
 | Designs or changes APIs | `api` | REST / GraphQL / OpenAPI design guidance |
+| Wants Matt Pocock's engineering skills (third-party) | `mattpocock-skills` | Grilling, spec and ticket flows, TDD, code review, domain modelling; fetched from his repo at a pinned commit |
 | Anyone who wants them | `productivity` | Terse mode, plan grilling, multi-session teaching |
 
 **What to use when** (common situations):
@@ -106,6 +107,8 @@ Install per project with `claude plugin install <plugin>@dev-needs --scope proje
 | Verifying a UI change, a deployment or a front-end bug in a real browser | `@agent-web-qa:qa-verifier`, or `/web-qa:browser-verification` to do it yourself |
 | Designing an endpoint or OpenAPI spec | `/api:api-design` |
 | Stress-testing a plan before building | `/productivity:grill-me` |
+
+Anthropic's `claude-code-setup` (recommends hooks, skills, MCP servers and agents for a codebase) can't be listed here: Claude Code reserves `claude-` names for Anthropic's own marketplace. Install it with `claude plugin install claude-code-setup@claude-plugins-official --scope project`; the common-aidlc `init` installs it by default.
 
 Skills marked "automatically when relevant" also load on their own when your request matches their description; you don't have to type the command.
 
@@ -190,6 +193,14 @@ Install: `claude plugin install web-qa@dev-needs --scope project`
 | Server | Command | You must set | Setup |
 |--------|---------|--------------|-------|
 | `chrome-devtools` | `npx -y chrome-devtools-mcp@1.16.0 --isolated --headless=${DEV_NEEDS_CHROME_HEADLESS:-false} --no-usage-statistics --no-performance-crux` | nothing | - |
+
+### `mattpocock-skills` 1.3.1 (external)
+
+Matt Pocock's engineering skills (third-party, MIT): grilling, spec and ticket flows, TDD, code review, domain modelling and more
+
+Source: [mattpocock/skills](https://github.com/mattpocock/skills/tree/49dd158d1076134a641b33efb035946536778336) pinned at `49dd158`. Its skills, agents and hooks are defined there; Claude Code namespaces them as `/mattpocock-skills:<skill>`.
+
+Install: `claude plugin install mattpocock-skills@dev-needs --scope project`
 
 ### `api` 1.0.0
 
