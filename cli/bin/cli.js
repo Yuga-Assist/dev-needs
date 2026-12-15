@@ -10,6 +10,7 @@ import { loadCatalog, resolvePluginNames } from '../lib/catalog.js';
 import { fetchExternal, loadPluginDir } from '../lib/external.js';
 import { installGaps } from '../lib/gaps.js';
 import { pickMany } from '../lib/prompt.js';
+import { enabledPlugins } from '../lib/claude-settings.js';
 import { EDITORS, statePath } from '../lib/targets.js';
 import { installPlugins, removePlugins } from '../lib/install.js';
 import { mergeProjectMcp } from '../lib/mcp.js';
@@ -115,23 +116,37 @@ program
       if (badEd.length) fail(`Unknown editor(s): ${badEd.join(', ')}. Valid: ${EDITORS.join(', ')}`);
       if (names.length === 0 || editors.length === 0) fail('Nothing selected.');
       const ctx = makeCtx();
+      // Plugins already enabled in Claude Code provide their skills there; copy them for the other editors only.
+      const enabled = enabledPlugins(scope, ctx);
+      const others = editors.filter((e) => e !== 'claude-code');
+      const skipClaude = (p) => editors.includes('claude-code') && enabled.has(p.name);
       // External plugins live in other repos: fetch the pinned commit into a temp folder first.
-      const work = catalog.some((p) => p.external && names.includes(p.name)) ? mkdtempSync(join(os.tmpdir(), 'dev-needs-')) : null;
+      const work = catalog.some((p) => p.external && names.includes(p.name) && !(skipClaude(p) && others.length === 0)) ? mkdtempSync(join(os.tmpdir(), 'dev-needs-')) : null;
       try {
         const chosen = catalog.filter((p) => names.includes(p.name)).map((p) => {
           if (!p.external) return p;
+          if (skipClaude(p) && others.length === 0) return p; // nothing to copy, no need to fetch
           console.log(`fetching ${p.name} from ${p.external.url} @ ${p.external.sha.slice(0, 7)}`);
           return loadPluginDir(fetchExternal(p, { workDir: work }), p.name);
         });
         // validate .mcp.json before touching any skills (throws if invalid)
         if (opts.mcp) mergeProjectMcp(chosen, { cwd: ctx.cwd, dryRun: true });
-        const rows = installPlugins(chosen, { editors, scope, ctx, dryRun: !!opts.dryRun, force: !!opts.force });
+        const already = chosen.filter(skipClaude);
+        const rest = chosen.filter((p) => !already.includes(p));
+        const installOpts = { scope, ctx, dryRun: !!opts.dryRun, force: !!opts.force };
+        const rows = [
+          ...installPlugins(rest, { editors, ...installOpts }),
+          ...(others.length && already.length ? installPlugins(already, { editors: others, ...installOpts }) : []),
+        ];
+        if (already.length) {
+          console.log(`note: already enabled as Claude Code plugins in this ${scope === 'global' ? 'user profile' : 'project'}: ${already.map((p) => p.name).join(', ')}; their skills were not copied for claude-code (they would appear twice)`);
+        }
         for (const r of rows) console.log(`${r.status.padEnd(9)} ${r.plugin}  ${r.editor}  ${r.dest}${r.reason ? `  (${r.reason})` : ''}`);
         if (opts.mcp) {
           const m = mergeProjectMcp(chosen, { cwd: ctx.cwd, dryRun: !!opts.dryRun });
           console.log(`mcp: ${m.path}  added: ${m.added.join(', ') || '-'}  skipped: ${m.skipped.join(', ') || '-'}`);
         }
-        for (const w of installGaps(chosen, { editors, mcp: !!opts.mcp })) console.log(chalk.yellow(`warning: ${w}`));
+        for (const w of installGaps(chosen, { editors, mcp: !!opts.mcp, enabled })) console.log(chalk.yellow(`warning: ${w}`));
         if (opts.dryRun) console.log(chalk.yellow('dry run: nothing written'));
       } finally {
         if (work) rmSync(work, { recursive: true, force: true });
@@ -143,7 +158,7 @@ program
 
 program
   .command('remove [plugins...]')
-  .description('Remove installed plugins')
+  .description('Remove installed plugins ("all" removes everything the installer recorded)')
   .option('--scope <scope>', 'local or global', 'local')
   .option('--yes', 'skip confirmation')
   .action(async (names, opts) => {
@@ -161,7 +176,7 @@ program
         const ok = await confirm(`Remove ${target.join(', ')} (${scope})?`, 'pass --yes');
         if (!ok) return console.log('Cancelled.');
       }
-      const removed = removePlugins(target, { scope, ctx });
+      const removed = removePlugins(target.some((n) => n.toLowerCase() === 'all') ? 'all' : target, { scope, ctx });
       for (const p of removed) console.log(`removed ${p}`);
       if (removed.length === 0) console.log('Nothing removed.');
     } catch (e) {
