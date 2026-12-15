@@ -6,7 +6,7 @@ import os from 'node:os';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, isAbsolute, join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadCatalog } from '../lib/catalog.js';
+import { loadCatalog, resolvePluginNames } from '../lib/catalog.js';
 import { fetchExternal, loadPluginDir } from '../lib/external.js';
 import { installGaps } from '../lib/gaps.js';
 import { EDITORS, statePath } from '../lib/targets.js';
@@ -97,7 +97,7 @@ program.command('list').description('List plugins, skills and MCP servers').acti
 
 program
   .command('install [plugins...]')
-  .description('Install plugin skills into editors')
+  .description('Install plugin skills into editors ("all" installs every plugin)')
   .option('--editors <ids>', `comma-separated: ${EDITORS.join(',')}`)
   .option('--scope <scope>', 'local or global', 'local')
   .option('--mcp', 'merge MCP servers into ./.mcp.json (local scope only)')
@@ -109,8 +109,7 @@ program
       if (opts.mcp && scope !== 'local') fail('--mcp works only with --scope local');
       const catalog = loadCatalog(ROOT);
       if (names.length === 0) names = await pick('Select plugins', catalog.map((p) => p.name), 'pass plugin names, e.g. "dev-needs install dev-core --editors claude-code"');
-      const unknown = names.filter((n) => !catalog.some((p) => p.name === n));
-      if (unknown.length) fail(`Unknown plugin(s): ${unknown.join(', ')}. Run "dev-needs list".`);
+      names = resolvePluginNames(names, catalog);
       let editors = opts.editors ? opts.editors.split(',').map((s) => s.trim()).filter(Boolean) : [];
       if (editors.length === 0) editors = await pick('Select editors', EDITORS, 'pass --editors <ids>');
       const badEd = editors.filter((e) => !EDITORS.includes(e));
