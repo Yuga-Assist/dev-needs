@@ -22,10 +22,39 @@ function loadSkills(pluginDir) {
     });
 }
 
+const GITHUB_URL = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\.git$/;
+const SHA = /^[0-9a-f]{40}$/;
+
+// An external plugin lives in another GitHub repo, pinned to one commit.
+export function validateExternalSource(name, src) {
+  if (!src || !['url', 'git-subdir'].includes(src.source)) throw new Error(`plugin "${name}": unsupported source type "${src?.source}"`);
+  if (typeof src.url !== 'string' || !GITHUB_URL.test(src.url)) throw new Error(`plugin "${name}": source url must be an https GitHub .git URL`);
+  if (typeof src.sha !== 'string' || !SHA.test(src.sha)) throw new Error(`plugin "${name}": source must be pinned to a full commit sha`);
+  if (src.source === 'git-subdir') {
+    const p = src.path;
+    if (typeof p !== 'string' || !p || isAbsolute(p) || /^[\\/]/.test(p) || p.split(/[\\/]/).includes('..')) {
+      throw new Error(`plugin "${name}": invalid source path "${p}"`);
+    }
+  }
+  return { type: src.source, url: src.url, sha: src.sha, path: src.source === 'git-subdir' ? src.path : undefined };
+}
+
 export function loadCatalog(rootDir) {
   const mp = readJson(join(rootDir, '.claude-plugin', 'marketplace.json'));
   return mp.plugins.map((entry) => {
     const src = entry.source;
+    if (src && typeof src === 'object') {
+      if (!NAME_RE.test(entry.name ?? '')) throw new Error(`invalid plugin name "${entry.name}"`);
+      return {
+        name: entry.name,
+        version: entry.version ?? '0.0.0',
+        description: entry.description ?? '',
+        dir: null,
+        external: validateExternalSource(entry.name, src),
+        skills: [],
+        mcpServers: null,
+      };
+    }
     if (typeof src !== 'string' || !src.startsWith('./') || src.split(/[\\/]/).includes('..')) {
       throw new Error(`plugin "${entry.name}": invalid source "${src}"`);
     }

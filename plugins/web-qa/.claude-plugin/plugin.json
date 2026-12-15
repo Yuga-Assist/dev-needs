@@ -1,0 +1,6 @@
+{
+  "name": "web-qa",
+  "version": "1.0.0",
+  "description": "Browser QA for web apps: the Chrome DevTools MCP server, a read-only qa-verifier agent and a browser-verification skill",
+  "author": { "name": "Yuga-Assist" }
+}

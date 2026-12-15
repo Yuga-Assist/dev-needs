@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadCatalog } from '../../cli/lib/catalog.js';
 import { ROOT, EXPECTED_PLUGINS } from '../helpers/repo.js';
 
-test('loadCatalog returns the 7 plugins with skills', () => {
+test('loadCatalog returns every plugin; local ones with skills', () => {
   const cat = loadCatalog(ROOT);
   assert.deepEqual(cat.map((p) => p.name).sort(), [...EXPECTED_PLUGINS].sort());
   const core = cat.find((p) => p.name === 'dev-core');
