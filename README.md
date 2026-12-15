@@ -31,6 +31,7 @@
   <a href="#which-plugins-for-my-project">Plugins</a> ·
   <a href="#prerequisites">Prerequisites</a> ·
   <a href="#install-with-claude-code">Claude Code</a> ·
+  <a href="#use-with-ai-dlc-step-by-step">With AI-DLC</a> ·
   <a href="#install-for-other-editors">Other editors</a> ·
   <a href="#safety-model">Safety</a> ·
   <a href="#troubleshooting">Troubleshooting</a> ·
@@ -108,7 +109,7 @@ Install per project with `claude plugin install <plugin>@dev-needs --scope proje
 | Designing an endpoint or OpenAPI spec | `/api:api-design` |
 | Stress-testing a plan before building | `/productivity:grill-me` |
 
-Anthropic's `claude-code-setup` (recommends hooks, skills, MCP servers and agents for a codebase) can't be listed here: Claude Code reserves `claude-` names for Anthropic's own marketplace. Install it with `claude plugin install claude-code-setup@claude-plugins-official --scope project`; the common-aidlc `init` installs it by default.
+Anthropic's `claude-code-setup` (recommends hooks, skills, MCP servers and agents for a codebase) can't be listed here: Claude Code reserves `claude-` names for Anthropic's own marketplace. Install it with `claude plugin install claude-code-setup@claude-plugins-official --scope project`; the [common-aidlc](https://github.com/Anegan-Inc/common-aidlc) `init` installs it by default.
 
 Skills marked "automatically when relevant" also load on their own when your request matches their description; you don't have to type the command.
 
@@ -348,6 +349,51 @@ To have Claude Code register the marketplace and enable plugins for everyone who
   }
 }
 ```
+
+## Use with AI-DLC (step by step)
+
+dev-needs plugins work in any Claude Code project. With [AWS AI-DLC](https://github.com/awslabs/aidlc-workflows) they add skills, agents and MCP servers next to AI-DLC's stages. Anegan-Inc projects also install the mandatory **eng-standards** plugin from [common-aidlc](https://github.com/Anegan-Inc/common-aidlc) (private, org members only); its README has the same walkthrough from that side in [Manual setup](https://github.com/Anegan-Inc/common-aidlc#manual-setup-step-by-step), plus a one-command `npx github:Anegan-Inc/common-aidlc init` that does all of this.
+
+Run these in PowerShell from **your project folder**. Every step is safe to repeat.
+
+**0. Prerequisites.** Git, Claude Code, AI-DLC 2.12.0+ (`aidlc version`), and Node 22+ for the SQL guard and `web-qa`. See [Prerequisites](#prerequisites).
+
+**1. Set up AI-DLC in the project** (skip `git init` if it's already a repo):
+
+```powershell
+Set-Location C:\path\to\your-project
+```
+```powershell
+git init
+```
+```powershell
+aidlc config --harness claude
+```
+
+**2. Add the marketplace at project scope**, so teammates get it from `.claude/settings.json`:
+
+```powershell
+claude plugin marketplace add Yuga-Assist/dev-needs --scope project
+```
+
+Anegan-Inc members also add `Anegan-Inc/common-aidlc` the same way.
+
+**3. Install the plugins the project needs** (see [Which plugins for my project?](#which-plugins-for-my-project)), one command each:
+
+```powershell
+claude plugin install dev-core@dev-needs --scope project
+```
+```powershell
+claude plugin install web-qa@dev-needs --scope project
+```
+
+Anegan-Inc members: `claude plugin install eng-standards@common-aidlc --scope project`, then `aidlc engine plugin sync`, then fill in the Engineering Profile ([common-aidlc: Configure a project](https://github.com/Anegan-Inc/common-aidlc#configure-a-project)).
+
+**4. Extra setup for database and browser plugins:** `postgres` needs `DATABASE_URI` for a read-only role ([setup](plugins/postgres/README.md)), `oracle-db` a saved SQLcl connection for a read-only user ([setup](plugins/oracle-db/README.md)), `web-qa` Google Chrome. Check with `npx github:Yuga-Assist/dev-needs doctor <plugin>`.
+
+**5. Start and check.** Close Claude Code, open it in the project folder, approve the project hooks, then **restart it fully**. Run `aidlc doctor --verbose`, then start work with `/aidlc <what you want to build>`. dev-needs skills load on their own when relevant, or type `/<plugin>:<skill>` (see [What to use when](#which-plugins-for-my-project)).
+
+**6. Commit** `.claude`, `aidlc`, `.mcp.json`, `.gitattributes` and `.gitignore`.
 
 ## Install for other editors
 
