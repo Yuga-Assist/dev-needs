@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, PLUGINS_DIR, EXPECTED_PLUGINS, readJson, readMarketplace, pluginDirs } from './helpers/repo.js';
 
-test('marketplace.json has name, owner and the 7 expected plugins', () => {
+test('marketplace.json has name, owner and the 8 expected plugins', () => {
   const mp = readMarketplace();
   assert.equal(mp.name, 'dev-needs');
   assert.equal(typeof mp.owner?.name, 'string');

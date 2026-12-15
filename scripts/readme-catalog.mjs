@@ -5,7 +5,7 @@
 //   node scripts/readme-catalog.mjs --write   rewrite the section in README.md
 //   node scripts/readme-catalog.mjs --check   exit 1 if README.md is stale
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadCatalog } from '../cli/lib/catalog.js';
@@ -55,10 +55,25 @@ function mcpSection(plugin, root) {
     '|--------|---------|--------------|-------|',
     ...servers.map(([name, s]) => {
       const cmd = cell([s.command, ...(s.args ?? [])].join(' '));
-      const vars = requiredVars(s).map((v) => `\`${v}\``).join(', ') || 'nothing (see setup)';
-      return `| \`${name}\` | \`${cmd}\` | ${vars} | ${setup} |`;
+      const vars = requiredVars(s).map((v) => `\`${v}\``).join(', ') || (setup ? 'nothing (see setup)' : 'nothing');
+      return `| \`${name}\` | \`${cmd}\` | ${vars} | ${setup || '-'} |`;
     }),
   ];
+}
+
+function agentSection(plugin) {
+  const dir = join(plugin.dir, 'agents');
+  if (!existsSync(dir)) return [];
+  const rows = readdirSync(dir).filter((f) => f.endsWith('.md')).sort().map((f) => {
+    const { data } = parseFrontmatter(readFileSync(join(dir, f), 'utf8'));
+    const name = data.name || f.replace(/\.md$/, '');
+    const tools = String(data.tools ?? '').split(',').map((t) => t.trim()).filter(Boolean);
+    const mcp = [...new Set(tools.filter((t) => t.startsWith('mcp__')).map((t) => t.replace(/__[^_]+(?:_[^_]+)*$/, '').replace(/^mcp__plugin_[^_]+_/, '')))];
+    const uses = mcp.length ? mcp.map((s) => `\`${s}\` MCP`).join(', ') : 'no MCP tools';
+    return `| \`${name}\` | \`@agent-${plugin.name}:${name}\` | ${uses} | ${cell(data.description)} |`;
+  });
+  if (rows.length === 0) return [];
+  return ['', '**Agents** (Claude delegates to them when relevant, or ask for one by name)', '', '| Agent | Invoke | Uses | What it does and when to use it |', '|-------|--------|------|---------------------------------|', ...rows];
 }
 
 function hookSection(plugin) {
@@ -94,6 +109,7 @@ export function buildCatalog(root) {
       '| Skill | Invoke | Runs | What it does and when to use it |',
       '|-------|--------|------|---------------------------------|',
       ...skillRows(p),
+      ...agentSection(p),
       ...mcpSection(p, root),
       ...hookSection(p),
       '',
