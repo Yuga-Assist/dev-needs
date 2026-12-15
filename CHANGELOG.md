@@ -4,6 +4,7 @@
 
 ### Added
 
+- `dev-needs status` also lists the dev-needs plugins enabled in Claude Code for the same place (project or user settings) and flags any plugin that is both copied for `claude-code` and enabled, with the `remove` command to fix it.
 - `dev-needs remove all` removes everything the installer recorded.
 - `dev-needs install all`: installs every plugin in the catalog. Unknown names are now reported with the list of valid ones.
 - Installer: `list` shows each plugin's agents and hooks; `install` warns about every agent, hook (including the SQL guard) and MCP server it doesn't install, that `.mcp.json` only works for Claude Code, and points Claude Code users to the plugin route. README "Install for other editors" now says what the installer does and doesn't install, needs git for external plugins, and has an example for every command.
