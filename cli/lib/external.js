@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { readJsonFile as readJson } from './json.js';
 import { parseFrontmatter } from './frontmatter.js';
+import { readParts } from './parts.js';
 
 const NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -78,6 +79,7 @@ export function loadPluginDir(pluginDir, name) {
     description: manifest.description ?? '',
     dir: pluginDir,
     skills,
+    ...readParts(pluginDir),
     mcpServers: existsSync(mcpPath) ? readJson(mcpPath).mcpServers ?? null : null,
   };
 }
