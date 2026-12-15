@@ -11,6 +11,7 @@ import { fetchExternal, loadPluginDir } from '../lib/external.js';
 import { installGaps } from '../lib/gaps.js';
 import { pickMany } from '../lib/prompt.js';
 import { enabledPlugins } from '../lib/claude-settings.js';
+import { statusReport } from '../lib/status.js';
 import { EDITORS, statePath } from '../lib/targets.js';
 import { installPlugins, removePlugins } from '../lib/install.js';
 import { mergeProjectMcp } from '../lib/mcp.js';
@@ -186,19 +187,15 @@ program
 
 program
   .command('status')
-  .description('Show installed plugins')
+  .description('Show what the installer copied and which dev-needs plugins are enabled in Claude Code')
   .option('--scope <scope>', 'local or global', 'local')
   .action((opts) => {
     try {
       const scope = parseScope(opts);
-      const sp = statePath(scope, makeCtx());
-      const plugins = existsSync(sp) ? readJsonFile(sp).plugins ?? {} : {};
-      const names = Object.keys(plugins);
-      if (names.length === 0) return console.log(`Nothing installed (${scope})`);
-      for (const n of names) {
-        const e = plugins[n];
-        console.log(`${chalk.bold(n)}@${e.version}  editors: ${(e.editors ?? []).join(', ')}  paths: ${(e.paths ?? []).length}`);
-      }
+      const ctx = makeCtx();
+      const sp = statePath(scope, ctx);
+      const copied = existsSync(sp) ? readJsonFile(sp).plugins ?? {} : {};
+      for (const line of statusReport({ scope, copied, enabled: enabledPlugins(scope, ctx) })) console.log(line);
     } catch (e) {
       fail(e.message);
     }

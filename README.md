@@ -442,8 +442,10 @@ npx github:Yuga-Assist/dev-needs install web-qa --editors cursor --mcp
 # Replace a skill folder of the same name that dev-needs didn't install
 npx github:Yuga-Assist/dev-needs install dev-core --editors cursor --force
 
-# What's installed, and removing it (only what the installer recorded)
+# What's installed: skills the installer copied, plus dev-needs plugins enabled in Claude Code
 npx github:Yuga-Assist/dev-needs status
+
+# Removing what the installer copied (only what it recorded)
 npx github:Yuga-Assist/dev-needs remove support --yes
 npx github:Yuga-Assist/dev-needs remove all --yes
 
@@ -468,7 +470,7 @@ Without a terminal (CI, pipes) the CLI never prompts: pass plugin names, `--edit
 | `list` | List plugins with their skills, agents, MCP servers and hooks |
 | `install [plugins...]` | Install plugin skills into editors; `all` installs every plugin |
 | `remove [plugins...]` | Remove installed plugins (only paths the CLI recorded); `all` removes everything it recorded |
-| `status` | Show installed plugins |
+| `status` | Show what the installer copied, and which dev-needs plugins are enabled in Claude Code (flags duplicates) |
 | `doctor <plugin>` | Check prerequisites for a plugin |
 | `cleanup-legacy` | Remove the v1 `<!-- ms-skills -->` block from `~/.claude/CLAUDE.md` |
 
