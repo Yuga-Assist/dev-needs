@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { loadCatalog, resolvePluginNames } from '../lib/catalog.js';
 import { fetchExternal, loadPluginDir } from '../lib/external.js';
 import { installGaps } from '../lib/gaps.js';
+import { pickMany } from '../lib/prompt.js';
 import { EDITORS, statePath } from '../lib/targets.js';
 import { installPlugins, removePlugins } from '../lib/install.js';
 import { mergeProjectMcp } from '../lib/mcp.js';
@@ -73,9 +74,7 @@ function settingsEnv(cwd) {
 
 async function pick(message, choices, hint) {
   needTty(hint);
-  const { MultiSelect } = enquirer;
-  const picked = await new MultiSelect({ name: 'v', message: `${message} (space to select, enter to confirm)`, choices }).run();
-  return picked;
+  return pickMany(message, choices);
 }
 
 const program = new Command();
