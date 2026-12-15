@@ -412,6 +412,9 @@ The `npx` installer is for Cursor, Windsurf, Aider and other editors. It needs N
 
 `install` prints a `warning:` line for every agent, hook or MCP server it skips, and `list` shows each plugin's skills, agents, MCP servers and hooks.
 
+- **Already a Claude Code plugin?** If a plugin is enabled in the project's `.claude/settings.json` (or `settings.local.json`; `~/.claude/settings.json` for `--scope global`), `install` doesn't copy its skills for `claude-code`, because every skill would then appear twice. It still copies them for the other editors you name.
+- **Same skill name in two plugins** (for example `code-review` in `dev-core` and `mattpocock-skills`): a skills folder holds one skill per name, so the second is skipped and the message names the plugin that has it. `--force` replaces it. As Claude Code plugins both work side by side (`/dev-core:code-review`, `/mattpocock-skills:code-review`).
+
 ### Examples
 
 ```bash
@@ -442,6 +445,7 @@ npx github:Yuga-Assist/dev-needs install dev-core --editors cursor --force
 # What's installed, and removing it (only what the installer recorded)
 npx github:Yuga-Assist/dev-needs status
 npx github:Yuga-Assist/dev-needs remove support --yes
+npx github:Yuga-Assist/dev-needs remove all --yes
 
 # Check a plugin's prerequisites (commands on PATH, required variables); exits 1 if anything is missing
 npx github:Yuga-Assist/dev-needs doctor postgres
@@ -463,7 +467,7 @@ Without a terminal (CI, pipes) the CLI never prompts: pass plugin names, `--edit
 |---------|---------|
 | `list` | List plugins with their skills, agents, MCP servers and hooks |
 | `install [plugins...]` | Install plugin skills into editors; `all` installs every plugin |
-| `remove [plugins...]` | Remove installed plugins (only paths the CLI recorded) |
+| `remove [plugins...]` | Remove installed plugins (only paths the CLI recorded); `all` removes everything it recorded |
 | `status` | Show installed plugins |
 | `doctor <plugin>` | Check prerequisites for a plugin |
 | `cleanup-legacy` | Remove the v1 `<!-- ms-skills -->` block from `~/.claude/CLAUDE.md` |

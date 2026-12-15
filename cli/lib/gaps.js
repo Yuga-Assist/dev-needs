@@ -4,10 +4,12 @@
 const pluginRoute = (p) => `claude plugin install ${p}@dev-needs --scope project`;
 const SQL_GUARDED = new Set(['oracle-db', 'postgres']);
 
-export function installGaps(plugins, { editors, mcp }) {
+export function installGaps(plugins, { editors, mcp, enabled = new Set() }) {
   const w = [];
   const onlyClaude = editors.length > 0 && editors.every((e) => e === 'claude-code');
+  const usePlugin = [];
   for (const p of plugins) {
+    if (onlyClaude && enabled.has(p.name)) continue;
     const route = pluginRoute(p.name);
     if (p.hooks?.length) {
       const guard = SQL_GUARDED.has(p.name) ? ' This includes the SQL guard, so database writes are NOT checked;' : '';
@@ -20,9 +22,10 @@ export function installGaps(plugins, { editors, mcp }) {
     if (servers.length && !mcp) {
       w.push(`${p.name}: MCP server(s) ${servers.join(', ')} not set up; add --mcp to write them to ./.mcp.json (Claude Code format)`);
     }
-    if (onlyClaude && !p.hooks?.length && !p.agents?.length) {
-      w.push(`${p.name}: for Claude Code, use the plugin instead: ${route}`);
-    }
+    if (onlyClaude && !p.hooks?.length && !p.agents?.length) usePlugin.push(p.name);
+  }
+  if (usePlugin.length) {
+    w.push(`for Claude Code, use the plugins instead (they also bring agents, hooks and MCP servers): ${usePlugin.join(', ')}; run claude plugin install <plugin>@dev-needs --scope project for each`);
   }
   const others = editors.filter((e) => e !== 'claude-code');
   if (mcp && others.length && plugins.some((p) => Object.keys(p.mcpServers ?? {}).length)) {

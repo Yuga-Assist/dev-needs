@@ -45,8 +45,12 @@ export function installPlugins(plugins, { editors, scope, ctx, dryRun = false, f
         seen.add(key);
         const exists = existsSync(dest);
         const recorded = entry.paths.some((p) => norm(p) === norm(dest));
+        const owner = recorded ? null : Object.entries(state.plugins).find(([n, e]) => n !== plugin.name && e.paths.some((p) => norm(p) === norm(dest)))?.[0];
         if (exists && !recorded && !force) {
-          rows.push({ plugin: plugin.name, editor, dest, status: 'skipped', reason: 'exists, not installed by dev-needs (use --force to replace)' });
+          const reason = owner
+            ? `already installed by ${owner}; a folder holds one skill of this name (--force to replace it; as Claude Code plugins both work, as /${owner}:${skill.name} and /${plugin.name}:${skill.name})`
+            : 'exists, not installed by dev-needs (use --force to replace)';
+          rows.push({ plugin: plugin.name, editor, dest, status: 'skipped', reason });
           continue;
         }
         if (dryRun) {
@@ -56,6 +60,7 @@ export function installPlugins(plugins, { editors, scope, ctx, dryRun = false, f
         mkdirSync(dir, { recursive: true });
         rmSync(dest, { recursive: true, force: true });
         cpSync(skill.dir, dest, { recursive: true });
+        if (owner) state.plugins[owner].paths = state.plugins[owner].paths.filter((p) => norm(p) !== norm(dest));
         if (!recorded) entry.paths.push(dest);
         rows.push({ plugin: plugin.name, editor, dest, status: exists ? 'updated' : 'installed' });
       }
