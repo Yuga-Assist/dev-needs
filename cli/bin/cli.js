@@ -8,6 +8,7 @@ import { delimiter, isAbsolute, join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCatalog } from '../lib/catalog.js';
 import { fetchExternal, loadPluginDir } from '../lib/external.js';
+import { installGaps } from '../lib/gaps.js';
 import { EDITORS, statePath } from '../lib/targets.js';
 import { installPlugins, removePlugins } from '../lib/install.js';
 import { mergeProjectMcp } from '../lib/mcp.js';
@@ -88,7 +89,9 @@ program.command('list').description('List plugins, skills and MCP servers').acti
       continue;
     }
     for (const s of p.skills) console.log(`  skill: ${s.name}`);
+    for (const a of p.agents ?? []) console.log(`  agent: ${a}`);
     for (const m of Object.keys(p.mcpServers ?? {})) console.log(`  mcp:   ${m}`);
+    for (const h of p.hooks ?? []) console.log(`  hook:  ${h}`);
   }
 });
 
@@ -130,6 +133,7 @@ program
           const m = mergeProjectMcp(chosen, { cwd: ctx.cwd, dryRun: !!opts.dryRun });
           console.log(`mcp: ${m.path}  added: ${m.added.join(', ') || '-'}  skipped: ${m.skipped.join(', ') || '-'}`);
         }
+        for (const w of installGaps(chosen, { editors, mcp: !!opts.mcp })) console.log(chalk.yellow(`warning: ${w}`));
         if (opts.dryRun) console.log(chalk.yellow('dry run: nothing written'));
       } finally {
         if (work) rmSync(work, { recursive: true, force: true });

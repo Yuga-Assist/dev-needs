@@ -351,18 +351,55 @@ To have Claude Code register the marketplace and enable plugins for everyone who
 
 ## Install for other editors
 
+**Using Claude Code? Use the plugins instead** (see [Install with Claude Code](#install-with-claude-code)). That's the only route that installs everything: skills, agents, hooks (including the SQL guard) and MCP servers.
+
+The `npx` installer is for Cursor, Windsurf, Aider and other editors. It needs Node.js 22+, and **git** on your PATH for external plugins such as `mattpocock-skills`, which it fetches from GitHub at the pinned commit.
+
+### What the installer installs
+
+| Part | Installed? | Notes |
+|------|-----------|-------|
+| Skills | Yes | Copied into each editor's skills folder (see [Where skills land](#where-skills-land)) |
+| MCP servers | Only with `--mcp` | Written to `./.mcp.json` in **Claude Code's format**; other editors need the servers copied into their own MCP config |
+| Agents | **No** | For example `web-qa`'s `qa-verifier` |
+| Hooks | **No** | For example the **SQL guard** of `oracle-db` and `postgres`: without it, database writes aren't checked, so connect with a read-only database user |
+
+`install` prints a `warning:` line for every agent, hook or MCP server it skips, and `list` shows each plugin's skills, agents, MCP servers and hooks.
+
+### Examples
+
 ```bash
-# Browse plugins, skills and MCP servers
+# See what's available: skills, agents, MCP servers, hooks
 npx github:Yuga-Assist/dev-needs list
 
-# Install into the current project
+# Install into the current project (no names or --editors opens a picker)
 npx github:Yuga-Assist/dev-needs install dev-core support --editors cursor,windsurf
 
 # Preview without writing anything
 npx github:Yuga-Assist/dev-needs install dev-core --editors cursor --dry-run
 
-# Also merge the plugins' MCP servers into ./.mcp.json (local scope only)
-npx github:Yuga-Assist/dev-needs install postgres --editors claude-code --mcp
+# Install for your user instead of this project
+npx github:Yuga-Assist/dev-needs install productivity --editors cursor --scope global
+
+# External plugin (needs git; fetched from GitHub at its pinned commit)
+npx github:Yuga-Assist/dev-needs install mattpocock-skills --editors cursor
+
+# Also write the plugins' MCP servers to ./.mcp.json (local scope only)
+npx github:Yuga-Assist/dev-needs install web-qa --editors cursor --mcp
+
+# Replace a skill folder of the same name that dev-needs didn't install
+npx github:Yuga-Assist/dev-needs install dev-core --editors cursor --force
+
+# What's installed, and removing it (only what the installer recorded)
+npx github:Yuga-Assist/dev-needs status
+npx github:Yuga-Assist/dev-needs remove support --yes
+
+# Check a plugin's prerequisites (commands on PATH, required variables); exits 1 if anything is missing
+npx github:Yuga-Assist/dev-needs doctor postgres
+
+# Pin a release, and print the installer version
+npx github:Yuga-Assist/dev-needs#v2.0.0 list
+npx github:Yuga-Assist/dev-needs --version
 ```
 
 `--mcp` writes Claude Code's `.mcp.json` format (including `${VAR:-default}`, which Claude Code expands). Other editors read their own MCP config files; that is unverified (see O3/O4).
@@ -375,7 +412,7 @@ Without a terminal (CI, pipes) the CLI never prompts: pass plugin names, `--edit
 
 | Command | Purpose |
 |---------|---------|
-| `list` | List plugins, skills and MCP servers |
+| `list` | List plugins with their skills, agents, MCP servers and hooks |
 | `install [plugins...]` | Install plugin skills into editors |
 | `remove [plugins...]` | Remove installed plugins (only paths the CLI recorded) |
 | `status` | Show installed plugins |
