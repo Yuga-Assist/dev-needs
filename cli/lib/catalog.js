@@ -80,3 +80,15 @@ export function loadCatalog(rootDir) {
     };
   });
 }
+
+// Plugin names from the command line: "all" (any case) means every plugin in
+// the catalog; otherwise each name once, in the order given.
+export function resolvePluginNames(names, catalog) {
+  if (names.some((n) => n.toLowerCase() === 'all')) return catalog.map((p) => p.name);
+  const unique = [...new Set(names)];
+  const unknown = unique.filter((n) => !catalog.some((p) => p.name === n));
+  if (unknown.length) {
+    throw new Error(`Unknown plugin(s): ${unknown.join(', ')}. Valid: ${catalog.map((p) => p.name).join(', ')}, all`);
+  }
+  return unique;
+}
