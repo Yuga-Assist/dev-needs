@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Picking editors from the checklist (`install` without `--editors`) rejected every editor with `Unknown editor(s): … Valid: [object Object], …`: enquirer rewrote the shared editor list in place. The checklist now gets a copy.
+
 ### Added
 
 - `dev-needs install all`: installs every plugin in the catalog. Unknown names are now reported with the list of valid ones.
