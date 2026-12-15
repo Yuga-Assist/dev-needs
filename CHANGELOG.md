@@ -4,6 +4,7 @@
 
 ### Added
 
+- `dev-needs install all`: installs every plugin in the catalog. Unknown names are now reported with the list of valid ones.
 - Installer: `list` shows each plugin's agents and hooks; `install` warns about every agent, hook (including the SQL guard) and MCP server it doesn't install, that `.mcp.json` only works for Claude Code, and points Claude Code users to the plugin route. README "Install for other editors" now says what the installer does and doesn't install, needs git for external plugins, and has an example for every command.
 - `mattpocock-skills` (Matt Pocock, MIT) as an external plugin: the marketplace points at github.com/mattpocock/skills pinned to commit `49dd158`. `/plugin install mattpocock-skills@dev-needs` works in Claude Code; the npx installer fetches that commit with git and copies its 27 skills for other editors. External sources must be https GitHub URLs pinned to a full commit sha.
 - `web-qa` plugin: the Chrome DevTools MCP server (`chrome-devtools-mcp@1.16.0`, isolated throw-away profile, usage statistics and CrUX lookups off, headless with `DEV_NEEDS_CHROME_HEADLESS=true`), a read-only `qa-verifier` agent tagged to its tools, and a `browser-verification` skill.

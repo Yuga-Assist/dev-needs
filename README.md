@@ -424,6 +424,9 @@ npx github:Yuga-Assist/dev-needs install dev-core support --editors cursor,winds
 # Preview without writing anything
 npx github:Yuga-Assist/dev-needs install dev-core --editors cursor --dry-run
 
+# Every plugin at once (needs git, for mattpocock-skills)
+npx github:Yuga-Assist/dev-needs install all --editors cursor
+
 # Install for your user instead of this project
 npx github:Yuga-Assist/dev-needs install productivity --editors cursor --scope global
 
@@ -459,7 +462,7 @@ Without a terminal (CI, pipes) the CLI never prompts: pass plugin names, `--edit
 | Command | Purpose |
 |---------|---------|
 | `list` | List plugins with their skills, agents, MCP servers and hooks |
-| `install [plugins...]` | Install plugin skills into editors |
+| `install [plugins...]` | Install plugin skills into editors; `all` installs every plugin |
 | `remove [plugins...]` | Remove installed plugins (only paths the CLI recorded) |
 | `status` | Show installed plugins |
 | `doctor <plugin>` | Check prerequisites for a plugin |
