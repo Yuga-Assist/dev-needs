@@ -7,6 +7,7 @@
     { "name": "support", "source": "./plugins/support", "version": "1.0.0", "description": "Support skills: log analysis, performance triage and incident response" },
     { "name": "productivity", "source": "./plugins/productivity", "version": "1.0.0", "description": "Productivity skills: caveman terse mode, grill-me plan interviews and multi-session teaching" },
     { "name": "platform-dev", "source": "./plugins/platform-dev", "version": "1.0.0", "description": "Platform developer skills: Java debugging, app server tuning, CI/CD pipelines, schema migration and security patching" },
+    { "name": "web-qa", "source": "./plugins/web-qa", "version": "1.0.0", "description": "Browser QA for web apps: the Chrome DevTools MCP server, a read-only qa-verifier agent and a browser-verification skill" },
     { "name": "api", "source": "./plugins/api", "version": "1.0.0", "description": "API design skill for REST and GraphQL APIs and OpenAPI specs" },
     { "name": "oracle-db", "source": "./plugins/oracle-db", "version": "1.1.0", "description": "Oracle Database skills (148 guides, PL/SQL, tuning, ORDS, SQLcl) plus Oracle's SQLcl MCP server" },
     { "name": "postgres", "source": "./plugins/postgres", "version": "1.1.1", "description": "PostgreSQL skill plus the postgres-mcp server, read-only by default" }

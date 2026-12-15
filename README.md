@@ -73,7 +73,7 @@ Skills are plain markdown (`plugins/*/skills/*/SKILL.md`). That folder is the si
 
 ## Which plugins for my project?
 
-dev-needs ships three kinds of tooling, bundled into plugins: **skills** (guidance Claude loads when a task matches, or when you type its `/command`), **MCP servers** (live connections, here to databases) and **hooks** (checks that run automatically around tool calls). It ships no subagents.
+dev-needs ships four kinds of tooling, bundled into plugins: **skills** (guidance Claude loads when a task matches, or when you type its `/command`), **MCP servers** (live connections to databases and to a browser), **agents** (subagents Claude delegates a job to, each limited to the tools it needs) and **hooks** (checks that run automatically around tool calls).
 
 Install per project with `claude plugin install <plugin>@dev-needs --scope project` and commit `.claude/settings.json`.
 
@@ -84,6 +84,7 @@ Install per project with `claude plugin install <plugin>@dev-needs --scope proje
 | Runs Java services (WebLogic / Tomcat, GitLab CI, Oracle schema changes) | `platform-dev` | Java debugging, app server tuning, CI/CD pipelines, schema migrations, security patching |
 | Uses an Oracle database | `oracle-db` | 148 Oracle guides, ORA- error analysis, the SQLcl MCP server and the SQL guard hook |
 | Uses a PostgreSQL database | `postgres` | Postgres skill, the postgres-mcp server (read-only by default) and the SQL guard hook |
+| Has a web UI | `web-qa` | The Chrome DevTools MCP server, the `qa-verifier` agent and browser verification guidance |
 | Designs or changes APIs | `api` | REST / GraphQL / OpenAPI design guidance |
 | Anyone who wants them | `productivity` | Terse mode, plan grilling, multi-session teaching |
 
@@ -102,6 +103,7 @@ Install per project with `claude plugin install <plugin>@dev-needs --scope proje
 | Querying or migrating Postgres | `/postgres:postgres` |
 | Changing a schema without downtime | `/platform-dev:schema-migration` |
 | A CVE or pen-test finding | `/platform-dev:security-patching` |
+| Verifying a UI change, a deployment or a front-end bug in a real browser | `@agent-web-qa:qa-verifier`, or `/web-qa:browser-verification` to do it yourself |
 | Designing an endpoint or OpenAPI spec | `/api:api-design` |
 | Stress-testing a plan before building | `/productivity:grill-me` |
 
@@ -166,6 +168,28 @@ Install: `claude plugin install platform-dev@dev-needs --scope project`
 | `java-debugging` | `/platform-dev:java-debugging` | automatically when relevant | Heap dump analysis, thread dump reading, GC tuning, and remote debug setup for Java services. Use when diagnosing OOM errors, deadlocks, high CPU, or mysterious hangs. |
 | `schema-migration` | `/platform-dev:schema-migration` | automatically when relevant | Zero-downtime DDL patterns, migration sequencing, and rollback strategy for Oracle schema changes. Use when planning or reviewing schema changes on a live system. |
 | `security-patching` | `/platform-dev:security-patching` | automatically when relevant | CVE triage, dependency upgrade, and VAPT response workflow. Use when handling a security advisory, pen test finding, or dependency vulnerability scan result. |
+
+### `web-qa` 1.0.0
+
+Browser QA for web apps: the Chrome DevTools MCP server, a read-only qa-verifier agent and a browser-verification skill
+
+Install: `claude plugin install web-qa@dev-needs --scope project`
+
+| Skill | Invoke | Runs | What it does and when to use it |
+|-------|--------|------|---------------------------------|
+| `browser-verification` | `/web-qa:browser-verification` | automatically when relevant | Verify a web app in a real Chrome browser with the Chrome DevTools MCP server: load pages, walk user flows, and check console errors, failed requests, accessibility, layout and performance. Use when checking that a UI change works, reproducing a front-end bug, verifying a deployment, or running QA before a release. |
+
+**Agents** (Claude delegates to them when relevant, or ask for one by name)
+
+| Agent | Invoke | Uses | What it does and when to use it |
+|-------|--------|------|---------------------------------|
+| `qa-verifier` | `@agent-web-qa:qa-verifier` | `chrome-devtools` MCP | Read-only QA verifier that tests a running web app in Chrome through the Chrome DevTools MCP server and reports PASS/FAIL per flow with evidence (console errors, failed requests, Lighthouse, performance, screenshots). Use after a UI change or deployment, before a release, or to reproduce a front-end bug. |
+
+**MCP servers** (start automatically when the plugin is enabled)
+
+| Server | Command | You must set | Setup |
+|--------|---------|--------------|-------|
+| `chrome-devtools` | `npx -y chrome-devtools-mcp@1.16.0 --isolated --headless=${DEV_NEEDS_CHROME_HEADLESS:-false} --no-usage-statistics --no-performance-crux` | nothing | - |
 
 ### `api` 1.0.0
 
@@ -232,6 +256,7 @@ Install: `claude plugin install postgres@dev-needs --scope project`
 | Claude Code plugins | Claude Code |
 | `oracle-db` | SQLcl 25.2 or later, a JRE 17 or 21, and Node.js (SQL guard) |
 | `postgres` | `uv` / `uvx`, Python 3.12 or later, and Node.js (SQL guard) |
+| `web-qa` | Node.js 20.19+ or 22.12+, and Google Chrome |
 
 Install only what your plugins need. Windows (PowerShell) first, then macOS / Linux:
 
