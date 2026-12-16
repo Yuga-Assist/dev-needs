@@ -19,7 +19,7 @@
 <p align="center">
   <a href="https://github.com/Yuga-Assist/dev-needs"><img src="https://img.shields.io/badge/GitHub-Yuga--Assist%2Fdev--needs-blue?logo=github" alt="GitHub"></a>
   <a href="https://github.com/Yuga-Assist/dev-needs/actions/workflows/ci.yml"><img src="https://github.com/Yuga-Assist/dev-needs/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.1.0-blue.svg" alt="Version 2.1.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.2.0-blue.svg" alt="Version 2.2.0"></a>
   <a href="https://docs.claude.com/en/docs/claude-code/plugins"><img src="https://img.shields.io/badge/Claude%20Code-plugin%20marketplace-8A2BE2.svg" alt="Claude Code plugin marketplace"></a>
   <img src="https://img.shields.io/badge/plugins-7-orange.svg" alt="7 plugins">
   <img src="https://img.shields.io/badge/node-%3E%3D22-brightgreen" alt="Node.js">
@@ -53,6 +53,16 @@ claude plugin install dev-core@dev-needs --scope project
 ```
 
 Add `postgres@dev-needs` or `oracle-db@dev-needs` when the project talks to a database (see [Database setup](#database-setup)). Using Cursor, Windsurf or another editor? See [Install for other editors](#install-for-other-editors).
+
+## What's new in 2.2.0
+
+- **`herdr`:** Herdr's skill (Apache-2.0), for running coding agents in the Herdr terminal multiplexer. It needs the `herdr` binary installed separately.
+- **`modern-web-guidance`:** Google Chrome's guides on current HTML, CSS and JS practice (Apache-2.0). Its main skill runs `npx -y modern-web-guidance@latest` at use time; see [Safety model](#safety-model).
+- **Installer:** reads plugins that are a single skill folder, and fetches only the needed folder of a big repository.
+
+Both new plugins are external: pinned to one commit of someone else's repository.
+
+Full list in [CHANGELOG.md](CHANGELOG.md).
 
 ## What's new in 2.1.0
 
@@ -481,7 +491,7 @@ npx github:Yuga-Assist/dev-needs remove all --yes
 npx github:Yuga-Assist/dev-needs doctor postgres
 
 # Pin a release, and print the installer version
-npx github:Yuga-Assist/dev-needs#v2.1.0 list
+npx github:Yuga-Assist/dev-needs#v2.2.0 list
 npx github:Yuga-Assist/dev-needs --version
 ```
 
@@ -629,7 +639,7 @@ Branches: open pull requests into `dev`; changes are promoted from `dev` to `mai
 
 ## Status
 
-2.1.0 is ready for a **team pilot**. Tests and CI cover the installer, the plugin files and the SQL guard. Not yet checked live: the SQL guard against a real Oracle or Postgres database, `web-qa` in a long browser session, the Cursor and Windsurf skill folders (open items O3 and O4), and anything on macOS or Linux (development and testing so far were on Windows). Please report what you hit.
+2.2.0 is ready for a **team pilot**. Tests and CI cover the installer, the plugin files and the SQL guard. Not yet checked live: the SQL guard against a real Oracle or Postgres database, `web-qa` in a long browser session, the Cursor and Windsurf skill folders (open items O3 and O4), and anything on macOS or Linux (development and testing so far were on Windows). Please report what you hit.
 
 ## License
 
