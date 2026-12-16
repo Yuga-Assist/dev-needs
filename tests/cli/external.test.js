@@ -34,7 +34,7 @@ function upstream({ manifestSkills } = {}) {
 
 test('catalog lists external plugins without fetching them', () => {
   const ext = loadCatalog(ROOT).filter((p) => p.external);
-  assert.deepEqual(ext.map((p) => p.name).sort(), ['herdr', 'mattpocock-skills']);
+  assert.deepEqual(ext.map((p) => p.name).sort(), ['herdr', 'mattpocock-skills', 'modern-web-guidance']);
   const m = ext.find((p) => p.name === 'mattpocock-skills');
   assert.equal(m.external.url, 'https://github.com/mattpocock/skills.git');
   assert.equal(m.external.sha, '49dd158d1076134a641b33efb035946536778336');
@@ -153,4 +153,36 @@ test('git-subdir fetch fails clearly when the folder is not in the pinned commit
     () => fetchExternal({ name: 'herdr', external: { type: 'git-subdir', url: pathToFileURL(repo).href, path: 'skills/nope', sha } }, { workDir: tmp('dn-work-') }),
     /could not fetch herdr.*skills\/nope not found/,
   );
+});
+
+// ── a plugin whose skills carry their own guides and references ───────────────
+
+function guidedRepo() {
+  const repo = tmp('dn-guided-');
+  git(repo, 'init', '-q', '-b', 'fixture');
+  git(repo, 'config', 'user.email', 't@example.com');
+  git(repo, 'config', 'user.name', 't');
+  git(repo, 'config', 'uploadpack.allowAnySHA1InWant', 'true');
+  fs.mkdirSync(path.join(repo, '.claude-plugin'), { recursive: true });
+  fs.writeFileSync(path.join(repo, '.claude-plugin', 'plugin.json'), JSON.stringify({ name: 'guided', version: '1.0.5' }));
+  for (const [skill, extra] of [['web-guide', 'guides/css/layout.md'], ['ext-guide', 'references/storage.md']]) {
+    fs.mkdirSync(path.join(repo, 'skills', skill, path.dirname(extra)), { recursive: true });
+    fs.writeFileSync(path.join(repo, 'skills', skill, 'SKILL.md'), `---\nname: ${skill}\ndescription: ${skill} guidance. Use when testing.\n---\n`);
+    fs.writeFileSync(path.join(repo, 'skills', skill, extra), '# a guide\n');
+  }
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-q', '-m', 'test(fixture): add guided plugin');
+  return { repo, sha: git(repo, 'rev-parse', 'HEAD') };
+}
+
+test('a repo-root plugin with several skills lists only the skill folders, and install copies their guides', () => {
+  const { repo, sha } = guidedRepo();
+  const dir = fetchExternal({ name: 'guided', external: { type: 'url', url: pathToFileURL(repo).href, sha } }, { workDir: tmp('dn-work-') });
+  const p = loadPluginDir(dir, 'guided');
+  assert.equal(p.version, '1.0.5');
+  assert.deepEqual(p.skills.map((s) => s.name), ['ext-guide', 'web-guide']);
+  const ctx = { home: tmp('dn-h-'), cwd: tmp('dn-c-') };
+  installPlugins([p], { editors: ['cursor'], scope: 'local', ctx });
+  assert.ok(fs.existsSync(path.join(ctx.cwd, '.agents', 'skills', 'web-guide', 'guides', 'css', 'layout.md')), 'guides/ copied with the skill');
+  assert.ok(fs.existsSync(path.join(ctx.cwd, '.agents', 'skills', 'ext-guide', 'references', 'storage.md')), 'references/ copied with the skill');
 });

@@ -4,6 +4,7 @@
 
 ### Added
 
+- `modern-web-guidance` (Google Chrome, Apache-2.0) as an external plugin pinned to the v1.0.5 commit `f86bda7`: 217 web best-practice guides plus a Chrome extensions skill. Its main skill runs `npx -y modern-web-guidance@latest` at use time, so the pin covers its guides but not that package; documented in the README's Safety model. About 700 tokens of descriptions are added to every session.
 - `herdr` (Herdr, Apache-2.0) as an external plugin: its `skills/herdr` folder, pinned to the v0.9.5 commit `2ecf19a`. `/plugin install herdr@dev-needs` works in Claude Code (verified with a real install), and the npx installer copies the skill for other editors.
 - The installer can read a plugin that is one skill folder (`SKILL.md` at its root), and fetches a `git-subdir` plugin by checking out only that folder, so Herdr's 50 MB repository isn't downloaded for one markdown file.
 
