@@ -97,6 +97,7 @@ Install per project with `claude plugin install <plugin>@dev-needs --scope proje
 | Uses a PostgreSQL database | `postgres` | Postgres skill, the postgres-mcp server (read-only by default) and the SQL guard hook |
 | Has a web UI | `web-qa` | The Chrome DevTools MCP server, the `qa-verifier` agent and browser verification guidance |
 | Designs or changes APIs | `api` | REST / GraphQL / OpenAPI design guidance |
+| Builds web UI (HTML, CSS, client-side JS) or Chrome extensions | `modern-web-guidance` | Google Chrome's guides on current web platform practice (217 of them) and a Chrome extensions skill (third-party, pinned). **Its main skill runs `npx -y modern-web-guidance@latest` to search the guides** (see [Safety model](#safety-model)), needs network access, costs about 700 tokens of skill descriptions in every session, and its description makes Claude consult it at the start of most web UI tasks |
 | Runs coding agents in [Herdr](https://herdr.dev), the terminal multiplexer for agents (third-party) | `herdr` | One skill that lets Claude inspect and control Herdr panes, tabs, workspaces and other agents. It acts only when you mention Herdr **and** Claude runs inside a Herdr pane (`HERDR_ENV=1`). Needs the `herdr` binary installed separately; costs about 130 tokens of description in every session |
 | Wants Matt Pocock's engineering skills (third-party) | `mattpocock-skills` | Grilling, spec and ticket flows, TDD, code review, domain modelling; fetched from his repo at a pinned commit |
 | Anyone who wants them | `productivity` | Terse mode, plan grilling, multi-session teaching |
@@ -221,6 +222,14 @@ Herdr (third-party, Apache-2.0): lets Claude control Herdr, a terminal multiplex
 Source: [herdrdev/herdr](https://github.com/herdrdev/herdr/tree/2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01/skills/herdr) pinned at `2ecf19a`. Its skills, agents and hooks are defined there; Claude Code namespaces them as `/herdr:<skill>`.
 
 Install: `claude plugin install herdr@dev-needs --scope project`
+
+### `modern-web-guidance` 1.0.5 (external)
+
+Google Chrome's modern web guidance (third-party, Apache-2.0): 217 guides on current HTML, CSS and JS best practices, plus a Chrome extensions skill. Its main skill runs the npm package modern-web-guidance@latest to search the guides
+
+Source: [googlechrome/modern-web-guidance](https://github.com/googlechrome/modern-web-guidance/tree/f86bda736bdb4cf7391e097b74adb0c2c8b700d0) pinned at `f86bda7`. Its skills, agents and hooks are defined there; Claude Code namespaces them as `/modern-web-guidance:<skill>`.
+
+Install: `claude plugin install modern-web-guidance@dev-needs --scope project`
 
 ### `api` 1.0.0
 
@@ -525,6 +534,7 @@ Each database plugin has its own setup guide:
 ## Safety model
 
 - **No credentials in the repo.** MCP configs reference `${VAR}` only. Use a read-only database user.
+- **External plugins** (`mattpocock-skills`, `herdr`, `modern-web-guidance`) come from other people's repositories, pinned to one commit, and were read before being listed. A pin protects the files, not what a skill later tells Claude to run. `modern-web-guidance` runs `npx -y modern-web-guidance@latest …` (Google Chrome's npm package, published with provenance and no install scripts) to search its guides, so it always uses the newest published version of that package. When Claude asks to run it, approve that exact command; don't allowlist bare `npx *`. If your policy forbids unpinned runtime downloads, don't install this plugin.
 - **Postgres:** the server runs in `restricted` mode by default (read-only plus a time limit). Unrestricted mode must be chosen explicitly through the `POSTGRES_MCP_ACCESS_MODE` environment variable. The server is pinned to `postgres-mcp==0.3.0`.
 - **SQL guard:** both database plugins ship a `PreToolUse` hook that lets read-only SQL through and asks you before anything that may change the database (DML, DDL, grants, PL/SQL blocks, procedure calls, unrecognised statements). Set `DEV_NEEDS_SQL_GUARD=deny` to block writes instead, or `off` to disable it. It catches accidents, not a determined or prompt-injected model: the read-only database user (and Postgres restricted mode) remain the real controls. See the plugin READMEs for what it checks.
 - **Oracle:** SQLcl restrict level 4 (override with `SQLCL_RESTRICT`) blocks host, file and script commands. It does **not** block DML or DDL through `run-sql`, so a read-only database user is mandatory. SQLcl logs to `DBTOOLS$MCP_LOG` and tags `V$SESSION`.
