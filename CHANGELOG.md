@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- `herdr` (Herdr, Apache-2.0) as an external plugin: its `skills/herdr` folder, pinned to the v0.9.5 commit `2ecf19a`. `/plugin install herdr@dev-needs` works in Claude Code (verified with a real install), and the npx installer copies the skill for other editors.
+- The installer can read a plugin that is one skill folder (`SKILL.md` at its root), and fetches a `git-subdir` plugin by checking out only that folder, so Herdr's 50 MB repository isn't downloaded for one markdown file.
+
+### Changed
+
+- `tests/release.test.js` no longer fails when the CHANGELOG has Unreleased entries between releases.
+
 ## 2.1.0
 
 ### Added

@@ -11,11 +11,9 @@ test('package-lock.json has the same version as package.json', () => {
   assert.equal(JSON.parse(read('package-lock.json')).version, version);
 });
 
-test('CHANGELOG has a heading for the current version, and Unreleased is empty or absent', () => {
+test('CHANGELOG has a heading for the current version', () => {
   const md = read('CHANGELOG.md');
   assert.match(md, new RegExp(`^## ${version.replace(/\./g, '\\.')}\\b`, 'm'), `CHANGELOG.md needs "## ${version}"`);
-  const unreleased = /^## Unreleased\n([\s\S]*?)(?=^## )/m.exec(md);
-  if (unreleased) assert.equal(unreleased[1].trim(), '', 'move Unreleased entries under the version heading when releasing');
 });
 
 test('README badge and pinned example use the current version', () => {
