@@ -2,7 +2,7 @@
 // entries with a "url" or "git-subdir" source), pinned to one commit.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { readJsonFile as readJson } from './json.js';
 import { parseFrontmatter } from './frontmatter.js';
@@ -22,12 +22,33 @@ export function fetchExternal(plugin, { workDir }) {
   const repo = join(workDir, plugin.name);
   mkdirSync(repo, { recursive: true });
   const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-  try {
+  const fail = (e) => new Error(`could not fetch ${plugin.name} from ${url} at ${sha.slice(0, 7)}: ${String(e.stderr || e.message).trim()}`);
+  const fullFetch = () => {
     git('init', '-q');
     git('fetch', '-q', '--depth', '1', url, sha);
     git('-c', 'advice.detachedHead=false', 'checkout', '-q', 'FETCH_HEAD');
+  };
+  try {
+    if (path) {
+      // The plugin is one folder of a big repo: ask the server for the commit
+      // without file contents, and check out just that folder, so only its
+      // files are downloaded. Servers or git versions that can't do that fall
+      // back to a plain shallow fetch below.
+      try {
+        git('init', '-q');
+        git('sparse-checkout', 'set', '--cone', path);
+        git('fetch', '-q', '--depth', '1', '--filter=blob:none', url, sha);
+        git('-c', 'advice.detachedHead=false', 'checkout', '-q', 'FETCH_HEAD');
+      } catch {
+        rmSync(repo, { recursive: true, force: true });
+        mkdirSync(repo, { recursive: true });
+        fullFetch();
+      }
+    } else {
+      fullFetch();
+    }
   } catch (e) {
-    throw new Error(`could not fetch ${plugin.name} from ${url} at ${sha.slice(0, 7)}: ${String(e.stderr || e.message).trim()}`);
+    throw fail(e);
   }
   const head = git('rev-parse', 'HEAD');
   if (head !== sha) throw new Error(`could not fetch ${plugin.name}: got ${head}, expected ${sha}`);
@@ -64,10 +85,12 @@ function skillDirs(pluginDir, manifest) {
 export function loadPluginDir(pluginDir, name) {
   const manifestPath = join(pluginDir, '.claude-plugin', 'plugin.json');
   const manifest = existsSync(manifestPath) ? readJson(manifestPath) : {};
-  const skills = skillDirs(pluginDir, manifest)
+  // A folder with SKILL.md at its root is one skill, named after the plugin.
+  const rootSkill = existsSync(join(pluginDir, 'SKILL.md')) && !existsSync(join(pluginDir, 'skills'));
+  const skills = (rootSkill ? [pluginDir] : skillDirs(pluginDir, manifest))
     .filter((d) => existsSync(join(d, 'SKILL.md')))
     .map((dir) => {
-      const folder = basename(dir);
+      const folder = rootSkill ? name : basename(dir);
       if (!NAME_RE.test(folder)) throw new Error(`${dir}: skill folder "${folder}" must match ${NAME_RE}`);
       const { data } = parseFrontmatter(readFileSync(join(dir, 'SKILL.md'), 'utf8'));
       return { name: folder, description: data.description || '', dir };

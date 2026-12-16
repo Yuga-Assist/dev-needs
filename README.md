@@ -97,6 +97,7 @@ Install per project with `claude plugin install <plugin>@dev-needs --scope proje
 | Uses a PostgreSQL database | `postgres` | Postgres skill, the postgres-mcp server (read-only by default) and the SQL guard hook |
 | Has a web UI | `web-qa` | The Chrome DevTools MCP server, the `qa-verifier` agent and browser verification guidance |
 | Designs or changes APIs | `api` | REST / GraphQL / OpenAPI design guidance |
+| Runs coding agents in [Herdr](https://herdr.dev), the terminal multiplexer for agents (third-party) | `herdr` | One skill that lets Claude inspect and control Herdr panes, tabs, workspaces and other agents. It acts only when you mention Herdr **and** Claude runs inside a Herdr pane (`HERDR_ENV=1`). Needs the `herdr` binary installed separately; costs about 130 tokens of description in every session |
 | Wants Matt Pocock's engineering skills (third-party) | `mattpocock-skills` | Grilling, spec and ticket flows, TDD, code review, domain modelling; fetched from his repo at a pinned commit |
 | Anyone who wants them | `productivity` | Terse mode, plan grilling, multi-session teaching |
 
@@ -212,6 +213,14 @@ Matt Pocock's engineering skills (third-party, MIT): grilling, spec and ticket f
 Source: [mattpocock/skills](https://github.com/mattpocock/skills/tree/49dd158d1076134a641b33efb035946536778336) pinned at `49dd158`. Its skills, agents and hooks are defined there; Claude Code namespaces them as `/mattpocock-skills:<skill>`.
 
 Install: `claude plugin install mattpocock-skills@dev-needs --scope project`
+
+### `herdr` 0.9.5 (external)
+
+Herdr (third-party, Apache-2.0): lets Claude control Herdr, a terminal multiplexer for coding agents (panes, tabs, workspaces, other agents). Only acts when you mention Herdr and run inside a Herdr pane; needs the herdr binary
+
+Source: [herdrdev/herdr](https://github.com/herdrdev/herdr/tree/2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01/skills/herdr) pinned at `2ecf19a`. Its skills, agents and hooks are defined there; Claude Code namespaces them as `/herdr:<skill>`.
+
+Install: `claude plugin install herdr@dev-needs --scope project`
 
 ### `api` 1.0.0
 
