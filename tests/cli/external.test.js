@@ -34,7 +34,7 @@ function upstream({ manifestSkills } = {}) {
 
 test('catalog lists external plugins without fetching them', () => {
   const ext = loadCatalog(ROOT).filter((p) => p.external);
-  assert.deepEqual(ext.map((p) => p.name).sort(), ['mattpocock-skills']);
+  assert.deepEqual(ext.map((p) => p.name).sort(), ['herdr', 'mattpocock-skills']);
   const m = ext.find((p) => p.name === 'mattpocock-skills');
   assert.equal(m.external.url, 'https://github.com/mattpocock/skills.git');
   assert.equal(m.external.sha, '49dd158d1076134a641b33efb035946536778336');
@@ -92,4 +92,65 @@ test('a fetched external plugin installs like a local one', () => {
   const rows = installPlugins([plugin], { editors: ['claude-code'], scope: 'local', ctx });
   assert.equal(rows.length, 2);
   assert.ok(fs.existsSync(path.join(ctx.cwd, '.claude', 'skills', 'beta', 'SKILL.md')));
+});
+
+// ── a plugin that is a single skill folder (SKILL.md at its root) ─────────────
+
+function skillRepo() {
+  const repo = tmp('dn-skill-');
+  git(repo, 'init', '-q', '-b', 'fixture');
+  git(repo, 'config', 'user.email', 't@example.com');
+  git(repo, 'config', 'user.name', 't');
+  git(repo, 'config', 'uploadpack.allowAnySHA1InWant', 'true');
+  git(repo, 'config', 'uploadpack.allowFilter', 'true');
+  fs.mkdirSync(path.join(repo, 'skills', 'herdr'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'skills', 'herdr', 'SKILL.md'), '---\nname: herdr\ndescription: Control Herdr. Use only when the user mentions Herdr.\n---\n\nbody\n');
+  fs.mkdirSync(path.join(repo, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'src', 'big.rs'), 'fn main() {}\n');
+  fs.mkdirSync(path.join(repo, '.agents', 'skills', 'internal'), { recursive: true });
+  fs.writeFileSync(path.join(repo, '.agents', 'skills', 'internal', 'SKILL.md'), '---\nname: internal\ndescription: not for users\n---\n');
+  git(repo, 'add', '-A');
+  git(repo, 'commit', '-q', '-m', 'test(fixture): add herdr skill');
+  return { repo, sha: git(repo, 'rev-parse', 'HEAD') };
+}
+
+test('git-subdir fetch checks out only that folder', () => {
+  const { repo, sha } = skillRepo();
+  const work = tmp('dn-work-');
+  const dir = fetchExternal({ name: 'herdr', external: { type: 'git-subdir', url: pathToFileURL(repo).href, path: 'skills/herdr', sha } }, { workDir: work });
+  assert.ok(fs.existsSync(path.join(dir, 'SKILL.md')));
+  assert.ok(!fs.existsSync(path.join(work, 'herdr', 'src')), 'src/ must not be checked out');
+  assert.ok(!fs.existsSync(path.join(work, 'herdr', '.agents')), '.agents/ must not be checked out');
+});
+
+test('loadPluginDir reads a folder with SKILL.md at its root as one skill named after the plugin', () => {
+  const { repo, sha } = skillRepo();
+  const dir = fetchExternal({ name: 'herdr', external: { type: 'git-subdir', url: pathToFileURL(repo).href, path: 'skills/herdr', sha } }, { workDir: tmp('dn-work-') });
+  const p = loadPluginDir(dir, 'herdr');
+  assert.deepEqual(p.skills.map((s) => s.name), ['herdr']);
+  assert.match(p.skills[0].description, /Control Herdr/);
+});
+
+test('a root-skill plugin installs as <skills dir>/<plugin name>', () => {
+  const { repo, sha } = skillRepo();
+  const dir = fetchExternal({ name: 'herdr', external: { type: 'git-subdir', url: pathToFileURL(repo).href, path: 'skills/herdr', sha } }, { workDir: tmp('dn-work-') });
+  const ctx = { home: tmp('dn-h-'), cwd: tmp('dn-c-') };
+  const rows = installPlugins([loadPluginDir(dir, 'herdr')], { editors: ['claude-code'], scope: 'local', ctx });
+  assert.equal(rows.length, 1);
+  assert.ok(fs.existsSync(path.join(ctx.cwd, '.claude', 'skills', 'herdr', 'SKILL.md')));
+});
+
+test('git-subdir fetch still works when the server ignores partial-clone filters', () => {
+  const { repo, sha } = skillRepo();
+  git(repo, 'config', 'uploadpack.allowFilter', 'false');
+  const dir = fetchExternal({ name: 'herdr', external: { type: 'git-subdir', url: pathToFileURL(repo).href, path: 'skills/herdr', sha } }, { workDir: tmp('dn-work-') });
+  assert.ok(fs.existsSync(path.join(dir, 'SKILL.md')));
+});
+
+test('git-subdir fetch fails clearly when the folder is not in the pinned commit', () => {
+  const { repo, sha } = skillRepo();
+  assert.throws(
+    () => fetchExternal({ name: 'herdr', external: { type: 'git-subdir', url: pathToFileURL(repo).href, path: 'skills/nope', sha } }, { workDir: tmp('dn-work-') }),
+    /could not fetch herdr.*skills\/nope not found/,
+  );
 });
