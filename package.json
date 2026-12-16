@@ -1,6 +1,6 @@
 {
   "name": "dev-needs",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Claude Code plugin marketplace and installer for developer, support and database skills",
   "type": "module",
   "bin": {
